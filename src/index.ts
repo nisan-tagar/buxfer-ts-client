@@ -8,6 +8,7 @@ export {
   RuleFilterField,
   RuleFilterOperator,
   RuleActionType,
+  GetTransactionsQueryParameters,
 } from "./interface";
 
 export { BuxferApiClient } from "./client/buxferApiClient";

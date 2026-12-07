@@ -172,7 +172,7 @@ const mockTrx: BuxferTransaction = {
   date: "2024-01-15",
   type: "income",
   status: "cleared",
-  accountId: 1398435,
+  accountId: 1000001,
 };
 const response: AddTransactionsResponse = await client.addTransactions([mockTrx]);
 
