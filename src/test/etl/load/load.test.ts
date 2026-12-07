@@ -74,6 +74,7 @@ describe("loadSnapshot", () => {
     expect(r.balances.every((b) => b.outcome === "planned")).toBe(true);
     expect(lines.join("\n")).toMatch(/would reset/);
     expect(lines.join("\n")).toMatch(/Buxfer balance/);
+    expect(lines.join("\n")).toMatch(/expected adjustment/);
 
     const real = await loadSnapshot(fakeGoaldyApi(), snapshot, config, opts());
     expect(r.transactions.created).toBe(real.transactions.created);

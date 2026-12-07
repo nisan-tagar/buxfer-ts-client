@@ -38,17 +38,18 @@ export function valuationSeries(
   return points;
 }
 
-/** Balance as of the loaded set: Buxfer's balance minus money not loaded. */
-export function ledgerFigure(
-  balanceNow: number,
-  withheldSigned: number[],
-): number {
-  return round2(balanceNow - withheldSigned.reduce((s, x) => s + x, 0));
+/**
+ * The balance sent to Goaldy is Buxfer's balance: withheld legs did move the
+ * real account, and Goaldy recomputes its adjustment on every run.
+ */
+export function ledgerFigure(balanceNow: number): number {
+  return round2(balanceNow);
 }
 
 export interface BalancePlan {
   valuations: {
     goaldyId: string;
+    type: string;
     rows: { asOfDate: string; value: number }[];
   }[];
   balances: {
@@ -86,7 +87,8 @@ export function balancePlan(
     }
     const withheld = mapped.withheld.filter((w) => w.accountId === goaldyId);
 
-    if (VALUED_TYPES.has(goaldyTypeOf.get(goaldyId) ?? "")) {
+    const type = goaldyTypeOf.get(goaldyId) ?? "";
+    if (VALUED_TYPES.has(type)) {
       const rows = [...(mapped.observations.get(goaldyId) ?? [])];
       for (const w of withheld) {
         if (NOT_SETTLED.has(w.reason)) continue;
@@ -96,6 +98,7 @@ export function balancePlan(
       }
       plan.valuations.push({
         goaldyId,
+        type,
         rows: valuationSeries(balance, rows, pulledAtDate),
       });
     } else {
@@ -105,10 +108,7 @@ export function balancePlan(
       plan.balances.push({
         goaldyId,
         asOfDate: pulledAtDate,
-        value: ledgerFigure(
-          balance,
-          withheld.map((w) => w.signedAmount),
-        ),
+        value: ledgerFigure(balance),
         buxferBalance: balance,
         withheldSum,
       });

@@ -32,7 +32,11 @@ describe("loadBalances", () => {
     );
     const plan = {
       valuations: [
-        { goaldyId: "V", rows: [{ asOfDate: "2026-01-01", value: 100 }] },
+        {
+          goaldyId: "V",
+          type: "real_estate",
+          rows: [{ asOfDate: "2026-01-01", value: 100 }],
+        },
       ],
       balances: [
         {
@@ -63,7 +67,7 @@ describe("loadBalances", () => {
       value: i,
     }));
     const r = await loadBalances(api, {
-      valuations: [{ goaldyId: "V", rows }],
+      valuations: [{ goaldyId: "V", type: "loan", rows }],
       balances: [],
     });
     expect(api.calls.filter((c) => c.method === "putValuations")).toHaveLength(
@@ -95,5 +99,90 @@ describe("loadBalances", () => {
     expect(r2.balances[0].outcome).toBe("unchanged");
     const r3 = await loadBalances(api, bal(600));
     expect(r3.balances[0].outcome).toBe("updated");
+  });
+
+  const ledger = (id: string) => ({
+    goaldyId: id,
+    asOfDate: "2026-02-01",
+    value: 10,
+    buxferBalance: 10,
+    withheldSum: 0,
+  });
+
+  it("records a 400 from putBalance and continues with the next account", async () => {
+    const api = fakeGoaldyApi({
+      accounts: [acct("A", "checking"), acct("B", "checking")],
+    });
+    api.failAt = { method: "putBalance", call: 1, status: 400 };
+    const r = await loadBalances(api, {
+      valuations: [],
+      balances: [ledger("A"), ledger("B")],
+    });
+    expect(r.balances).toHaveLength(2);
+    expect(r.balances[0].outcome).toMatch(/^rejected: /);
+    expect(r.balances[0].outcome).toContain("injected");
+    expect(r.balances[1]).toMatchObject({ basis: "ledger", delta: 10 });
+  });
+
+  it("still rejects on a 500", async () => {
+    const api = fakeGoaldyApi({ accounts: [acct("A", "checking")] });
+    api.failAt = { method: "putBalance", call: 1, status: 500 };
+    await expect(
+      loadBalances(api, { valuations: [], balances: [ledger("A")] }),
+    ).rejects.toThrow(/500/);
+  });
+
+  it("records a 400 from putValuations and continues", async () => {
+    const api = fakeGoaldyApi({
+      accounts: [acct("V", "real_estate"), acct("W", "real_estate")],
+    });
+    api.failAt = { method: "putValuations", call: 1, status: 400 };
+    const row = [{ asOfDate: "2026-01-01", value: 1 }];
+    const r = await loadBalances(api, {
+      valuations: [
+        { goaldyId: "V", type: "real_estate", rows: row },
+        { goaldyId: "W", type: "real_estate", rows: row },
+      ],
+      balances: [],
+    });
+    expect(r.valuations[0].rejected).toContain("injected");
+    expect(r.valuations[1]).toMatchObject({ created: 1 });
+  });
+
+  it("drops negative points of an asset series and loads the rest", async () => {
+    const api = fakeGoaldyApi({ accounts: [acct("I", "investment")] });
+    const r = await loadBalances(api, {
+      valuations: [
+        {
+          goaldyId: "I",
+          type: "investment",
+          rows: [
+            { asOfDate: "2026-01-01", value: -5 },
+            { asOfDate: "2026-02-01", value: 7 },
+          ],
+        },
+      ],
+      balances: [],
+    });
+    expect(r.valuations[0]).toMatchObject({ created: 1, dropped: 1 });
+    const call = api.calls.find((c) => c.method === "putValuations")!;
+    expect(call.args[1]).toEqual([{ asOfDate: "2026-02-01", value: 7 }]);
+  });
+
+  it("passes a loan's negative point through", async () => {
+    const api = fakeGoaldyApi({ accounts: [acct("N", "loan")] });
+    const r = await loadBalances(api, {
+      valuations: [
+        {
+          goaldyId: "N",
+          type: "loan",
+          rows: [{ asOfDate: "2026-01-01", value: -300 }],
+        },
+      ],
+      balances: [],
+    });
+    const call = api.calls.find((c) => c.method === "putValuations")!;
+    expect(call.args[1]).toEqual([{ asOfDate: "2026-01-01", value: -300 }]);
+    expect(r.valuations[0].dropped).toBeUndefined();
   });
 });

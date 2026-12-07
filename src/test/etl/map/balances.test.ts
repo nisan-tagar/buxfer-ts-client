@@ -63,9 +63,9 @@ describe("valuationSeries", () => {
 });
 
 describe("ledgerFigure", () => {
-  it("subtracts the withheld sum", () => {
-    expect(ledgerFigure(100, [10, -5])).toBe(95);
-    expect(ledgerFigure(0.3, [0.1, 0.2])).toBe(0);
+  it("is Buxfer's balance, whatever was withheld", () => {
+    expect(ledgerFigure(100)).toBe(100);
+    expect(ledgerFigure(-500.004)).toBe(-500);
   });
 });
 
@@ -127,6 +127,39 @@ describe("balancePlan", () => {
     expect(checking.withheldSum).toBeCloseTo(expected, 2);
     expect(checking.asOfDate).toBe(snapshot.manifest.pulledAt.slice(0, 10));
     expect(plan.skipped).toEqual([]);
+    for (const b of plan.balances) expect(b.value).toBe(b.buxferBalance);
+  });
+
+  it("keeps a negative early point of an asset series and carries the type", () => {
+    const snap = {
+      manifest: { pulledAt: "2024-06-01T00:00:00Z" },
+      accounts: [{ id: "9", balance: 100 }],
+    } as unknown as Snapshot;
+    const m: MappedTransactions = {
+      batches: [],
+      withheld: [],
+      observations: new Map([
+        [
+          "gx",
+          [
+            { date: "2024-02-01", signedAmount: 10 },
+            { date: "2024-03-01", signedAmount: 150 },
+          ],
+        ],
+      ]),
+      untaggedAmbiguous: 0,
+    };
+    const plan = balancePlan(
+      snap,
+      new Map([["9", "gx"]]),
+      new Map([["gx", "real_estate"]]),
+      m,
+    );
+    expect(plan.valuations[0].type).toBe("real_estate");
+    expect(plan.valuations[0].rows[0]).toEqual({
+      asOfDate: "2024-02-01",
+      value: -50,
+    });
   });
 
   it("feeds settled withheld rows into a valued series but not pending ones", () => {

@@ -249,7 +249,7 @@ export async function loadSnapshot(
       }
       balances = plan.balances.map((b) => {
         log(
-          `  ${b.goaldyId}: Buxfer balance ${b.buxferBalance} / loaded sum ${round2(loadedSum.get(b.goaldyId) ?? 0)} (= ${b.value}) / withheld sum ${b.withheldSum}`,
+          `  ${b.goaldyId}: Buxfer balance ${b.buxferBalance} / loaded sum ${round2(loadedSum.get(b.goaldyId) ?? 0)} / expected adjustment ${round2(b.value - (loadedSum.get(b.goaldyId) ?? 0))} / withheld ${b.withheldSum}`,
         );
         return {
           goaldyId: b.goaldyId,

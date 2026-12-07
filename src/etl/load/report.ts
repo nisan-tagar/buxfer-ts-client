@@ -40,6 +40,8 @@ export interface LoadReport {
     created: number;
     updated: number;
     unchanged: number;
+    dropped?: number;
+    rejected?: string;
   }[];
   budgets: {
     set: number;
@@ -105,7 +107,9 @@ export function renderReport(r: LoadReport): string {
   lines.push("", `Valuations: ${r.valuations.length}`);
   for (const v of r.valuations) {
     lines.push(
-      `  ${v.goaldyId}: created ${v.created}, updated ${v.updated}, unchanged ${v.unchanged}`,
+      `  ${v.goaldyId}: created ${v.created}, updated ${v.updated}, unchanged ${v.unchanged}` +
+        (v.dropped ? `, dropped ${v.dropped} negative` : "") +
+        (v.rejected !== undefined ? `, REJECTED: ${v.rejected}` : ""),
     );
   }
   lines.push(
