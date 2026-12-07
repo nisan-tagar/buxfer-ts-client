@@ -212,4 +212,5 @@ export interface BuxferRule {
   id: string;
   filters: RuleFilter[];
   actions: RuleAction[];
+  unmapped?: { filters: unknown[]; actions: unknown[] };
 }

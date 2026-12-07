@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "id": 1,
+      "data": {
+        "filters": [
+          {
+            "filter": "description",
+            "matchType": "phrase",
+            "value": "super pharm"
+          }
+        ],
+        "actions": [
+          {
+            "action": "tag_add",
+            "value": [
+              { "id": 10, "name": "Groceries", "relativeName": "Groceries" },
+              {
+                "id": 11,
+                "name": "Pharmacy",
+                "relativeName": "Health > Pharmacy"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "data": {
+        "filters": [{ "filter": "amount", "matchType": "gt", "value": 1000 }],
+        "actions": [
+          { "action": "type_edit", "value": 3, "valueForDisplay": "Transfer" },
+          { "action": "status_edit", "value": 0, "valueForDisplay": "Cleared" }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "data": {
+        "filters": [
+          {
+            "filter": "account",
+            "matchType": "equal",
+            "value": 123,
+            "valueForDisplay": "Main checking"
+          }
+        ],
+        "actions": [
+          {
+            "action": "transfer_set_destination",
+            "value": { "id": 456, "name": "Savings" }
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "data": {
+        "filters": [
+          { "filter": "memo", "matchType": "contains_text", "value": "x" }
+        ],
+        "actions": [{ "action": "attachment_add", "value": 1 }]
+      }
+    }
+  ],
+  "numTotalItems": 4,
+  "listSize": 4,
+  "navStart": 1
+}
