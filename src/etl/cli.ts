@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { EtlArgs, parseArgs, UsageError, USAGE } from "./args";
 import { extractSnapshot, productionDeps } from "./extract";
-import { loadEtlConfig } from "./config";
+import { EtlConfig, loadEtlConfig } from "./config";
 import { GoaldyClient } from "./goaldy/client";
 import { loadSnapshot } from "./load/load";
 import { renderReport, writeReport } from "./load/report";
@@ -31,10 +31,8 @@ async function extractTo(from: string | undefined, out: string) {
   return dir;
 }
 
-async function loadFrom(
-  dir: string,
-  args: Extract<EtlArgs, { command: "load" | "run" }>,
-): Promise<void> {
+/** Reads config.etl.jsonc and the token; throws before any network call. */
+function goaldyFromConfig(): { config: EtlConfig; api: GoaldyClient } {
   const config = loadEtlConfig();
   const token = process.env[config.goaldy.tokenEnv];
   if (!token) {
@@ -42,7 +40,14 @@ async function loadFrom(
       `${config.goaldy.tokenEnv} must be set in environment / .env file.`,
     );
   }
-  const api = new GoaldyClient(config.goaldy.baseUrl, token);
+  return { config, api: new GoaldyClient(config.goaldy.baseUrl, token) };
+}
+
+async function loadFrom(
+  dir: string,
+  args: Extract<EtlArgs, { command: "load" | "run" }>,
+  { config, api }: ReturnType<typeof goaldyFromConfig>,
+): Promise<void> {
   const snapshot = await readSnapshot(dir);
   const report = await loadSnapshot(api, snapshot, config, {
     dryRun: args.dryRun,
@@ -61,14 +66,16 @@ async function main(): Promise<void> {
   if (args.command === "extract") {
     await extractTo(args.from, args.out);
   } else if (args.command === "run") {
+    const goaldy = goaldyFromConfig();
     const dir = await extractTo(args.from, args.out);
-    await loadFrom(dir, args);
+    await loadFrom(dir, args, goaldy);
   } else {
+    const goaldy = goaldyFromConfig();
     const dir = await resolveSnapshotDir(
       path.resolve(process.cwd(), args.out),
       args.snapshot,
     );
-    await loadFrom(dir, args);
+    await loadFrom(dir, args, goaldy);
   }
 }
 

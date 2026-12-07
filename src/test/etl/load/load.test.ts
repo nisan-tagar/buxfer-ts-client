@@ -138,4 +138,25 @@ describe("loadSnapshot", () => {
     );
     expect(r2.budgets).toMatchObject({ set: 0, unchanged: r1.budgets.set });
   });
+
+  it("skips every budget when the manifest has no default currency", async () => {
+    const api = fakeGoaldyApi();
+    const noCurrency: Snapshot = {
+      ...snapshot,
+      manifest: { ...snapshot.manifest, defaultCurrency: null },
+    };
+    const r = await loadSnapshot(api, noCurrency, config, opts());
+    expect(r.budgets.set).toBe(0);
+    expect(r.budgets.unchanged).toBe(0);
+    expect(r.budgets.skipped).toEqual(
+      snapshot.budgets.map((b) => ({
+        buxferId: b.id,
+        reason: "no default currency",
+      })),
+    );
+    expect(snapshot.budgets.length).toBeGreaterThan(0);
+    const methods = api.calls.map((c) => c.method);
+    expect(methods).not.toContain("getBudget");
+    expect(methods).not.toContain("putBudget");
+  });
 });
