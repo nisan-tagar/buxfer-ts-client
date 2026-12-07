@@ -1,0 +1,13 @@
+{
+  "pulledAt": "2026-12-06T10:15:30.000Z",
+  "range": null,
+  "counts": {
+    "accounts": 7,
+    "tags": 15,
+    "transactions": 60,
+    "rules": 4,
+    "budgets": 2
+  },
+  "libraryVersion": "1.3.0",
+  "defaultCurrency": "ILS"
+}

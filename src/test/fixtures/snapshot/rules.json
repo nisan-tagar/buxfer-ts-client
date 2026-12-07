@@ -1,0 +1,74 @@
+[
+  {
+    "id": "1",
+    "filters": [
+      {
+        "field": "description",
+        "operator": "contains_phrase",
+        "value": "orchid market"
+      }
+    ],
+    "actions": [
+      {
+        "type": "add_tags",
+        "value": "Groceries"
+      }
+    ]
+  },
+  {
+    "id": "2",
+    "filters": [
+      {
+        "field": "amount",
+        "operator": "gt",
+        "value": "1000"
+      }
+    ],
+    "actions": [
+      {
+        "type": "set_type",
+        "value": "transfer"
+      },
+      {
+        "type": "set_status",
+        "value": "cleared"
+      }
+    ]
+  },
+  {
+    "id": "3",
+    "filters": [
+      {
+        "field": "account",
+        "operator": "equals",
+        "value": "4821-Alder Bank Everyday"
+      }
+    ],
+    "actions": [
+      {
+        "type": "set_transfer_destination_account",
+        "value": "057310-Birch Credit Rainy day"
+      }
+    ]
+  },
+  {
+    "id": "4",
+    "filters": [],
+    "actions": [],
+    "unmapped": {
+      "filters": [
+        {
+          "filter": "memo",
+          "matchType": "contains_text",
+          "value": "x"
+        }
+      ],
+      "actions": [
+        {
+          "action": "attachment_add",
+          "value": 1
+        }
+      ]
+    }
+  }
+]

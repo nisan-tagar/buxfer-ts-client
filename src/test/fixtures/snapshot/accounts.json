@@ -1,0 +1,149 @@
+[
+  {
+    "id": "1001",
+    "name": "4821-Alder Bank Everyday",
+    "bank": "Alder Bank",
+    "balance": 3655.12,
+    "lastSynced": "2026-12-01 07:24:00",
+    "currency": "ILS",
+    "totalCreditLine": 0,
+    "details": {
+      "id": 1001,
+      "type": 0,
+      "typeName": "Checking",
+      "sectionName": "Checking",
+      "status": "active",
+      "currency": null,
+      "bank": {
+        "id": 11,
+        "name": "Alder Bank"
+      }
+    }
+  },
+  {
+    "id": "1002",
+    "name": "057310-Birch Credit Rainy day",
+    "bank": "Birch Credit",
+    "balance": 1464,
+    "lastSynced": "2026-12-03 04:42:00",
+    "currency": "ILS",
+    "totalCreditLine": 0,
+    "details": {
+      "id": 1002,
+      "type": 1,
+      "typeName": "Savings",
+      "sectionName": "Savings",
+      "status": "active",
+      "currency": null,
+      "bank": {
+        "id": 12,
+        "name": "Birch Credit"
+      }
+    }
+  },
+  {
+    "id": "1003",
+    "name": "930112345-Cedar Card Gold",
+    "bank": "Cedar Card",
+    "balance": -56,
+    "lastSynced": "2026-12-04 07:56:00",
+    "currency": "ILS",
+    "totalCreditLine": 20000,
+    "details": {
+      "id": 1003,
+      "type": 2,
+      "typeName": "Credit card",
+      "sectionName": "Credit card",
+      "status": "active",
+      "currency": null,
+      "bank": {
+        "id": 13,
+        "name": "Cedar Card"
+      }
+    }
+  },
+  {
+    "id": "1004",
+    "name": "1177-Elm Brokers Global",
+    "bank": "Elm Brokers",
+    "balance": 2047.46,
+    "lastSynced": "2026-12-04 05:38:00",
+    "currency": "USD",
+    "totalCreditLine": 0,
+    "details": {
+      "id": 1004,
+      "type": 4,
+      "typeName": "Investment",
+      "sectionName": "INVESTMENT",
+      "status": "active",
+      "currency": "USD",
+      "bank": {
+        "id": 14,
+        "name": "Elm Brokers"
+      }
+    }
+  },
+  {
+    "id": "1005",
+    "name": "6604-Fir Lending Car loan",
+    "bank": "Alder Bank",
+    "balance": -3250.6,
+    "lastSynced": "2026-12-05 07:24:00",
+    "currency": "ILS",
+    "totalCreditLine": 0,
+    "details": {
+      "id": 1005,
+      "type": 5,
+      "typeName": "Loan",
+      "sectionName": "Loan",
+      "status": "closed",
+      "currency": null,
+      "bank": {
+        "id": 15,
+        "name": "Alder Bank"
+      }
+    }
+  },
+  {
+    "id": "1006",
+    "name": "Maple Street flat",
+    "bank": "Birch Credit",
+    "balance": 2212.67,
+    "lastSynced": "2026-12-01 09:48:00",
+    "currency": "ILS",
+    "totalCreditLine": 0,
+    "details": {
+      "id": 1006,
+      "type": 8,
+      "typeName": "House",
+      "sectionName": "House",
+      "status": "active",
+      "currency": null,
+      "bank": {
+        "id": 16,
+        "name": "Birch Credit"
+      }
+    }
+  },
+  {
+    "id": "1007",
+    "name": "Retirement pot",
+    "bank": "Cedar Card",
+    "balance": 4319.75,
+    "lastSynced": "2026-12-05 04:50:00",
+    "currency": "ILS",
+    "totalCreditLine": 0,
+    "details": {
+      "id": 1007,
+      "type": 21,
+      "typeName": "Pension",
+      "sectionName": "Pension",
+      "status": "active",
+      "currency": null,
+      "bank": {
+        "id": 17,
+        "name": "Cedar Card"
+      }
+    }
+  }
+]

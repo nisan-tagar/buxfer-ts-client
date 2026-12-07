@@ -36,7 +36,7 @@ export interface Snapshot {
   budgets: BuxferBudget[];
 }
 
-const FILE_KEYS = [
+export const FILE_KEYS = [
   "manifest",
   "accounts",
   "tags",

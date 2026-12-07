@@ -1,0 +1,24 @@
+[
+  {
+    "id": "3001",
+    "name": "Groceries budget",
+    "limit": "1500",
+    "remaining": 600,
+    "period": "monthly",
+    "currentPeriod": "Dec 2026",
+    "tags": "Groceries",
+    "keywords": []
+  },
+  {
+    "id": "3002",
+    "name": "Food budget",
+    "limit": "2500",
+    "remaining": 1100,
+    "period": "monthly",
+    "currentPeriod": "Dec 2026",
+    "tags": "Food",
+    "keywords": [
+      "orchid"
+    ]
+  }
+]
