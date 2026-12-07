@@ -1,0 +1,58 @@
+{
+  "items": [
+    {
+      "id": 3001,
+      "name": "Everyday Checking",
+      "bank": { "id": 7, "name": "Example Bank", "canSync": false },
+      "balance": 1234.5,
+      "balanceInDefaultCurrency": 1234.5,
+      "currency": null,
+      "type": 0,
+      "typeName": "Checking",
+      "sectionName": "Cash",
+      "status": "active",
+      "totalCreditLine": 0,
+      "lastSynced": null,
+      "syncId": null,
+      "isInvestmentType": false,
+      "hasTransactions": true
+    },
+    {
+      "id": 3002,
+      "name": "Travel Card",
+      "bank": { "id": 8, "name": "Sample Credit", "canSync": false },
+      "balance": -250.75,
+      "balanceInDefaultCurrency": -250.75,
+      "currency": null,
+      "type": 2,
+      "typeName": "Credit card",
+      "sectionName": "Credit cards",
+      "status": "active",
+      "totalCreditLine": 0,
+      "lastSynced": null,
+      "syncId": null,
+      "isInvestmentType": false,
+      "hasTransactions": true
+    },
+    {
+      "id": 3003,
+      "name": "Old Pension",
+      "bank": { "id": 1, "name": "Other", "canSync": false },
+      "balance": 9999,
+      "balanceInDefaultCurrency": 9999,
+      "currency": "USD",
+      "type": 21,
+      "typeName": "Pension",
+      "sectionName": "Pension",
+      "status": "closed",
+      "totalCreditLine": 0,
+      "lastSynced": null,
+      "syncId": null,
+      "isInvestmentType": true,
+      "hasTransactions": true
+    }
+  ],
+  "numTotalItems": 3,
+  "listSize": 3,
+  "navStart": 1
+}
