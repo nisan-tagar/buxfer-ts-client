@@ -1,7 +1,7 @@
 import { IngestItem } from "../goaldy/api";
 import { Snapshot } from "../snapshot";
 import { BuxferTransaction } from "../../interface";
-import { moneymanJoinSplit } from "./accounts";
+import { absentAccounts, moneymanJoinSplit } from "./accounts";
 import { pathsForTagNames, tagPaths } from "./tags";
 
 export interface MappedTransactions {
@@ -55,6 +55,7 @@ interface Ctx {
   accountMap: Map<string, string>;
   goaldyTypeOf: Map<string, string>;
   currencyOf: Map<string, string | null>;
+  absent: Set<string>;
   tags: ReturnType<typeof tagPaths>;
   out: MappedTransactions;
   built: Built[];
@@ -99,6 +100,13 @@ function withhold(
       signedAmount: leg.sign * Math.abs(trx.amount) || 0,
     });
   }
+}
+
+/** Absent accounts (unknown to Buxfer) get their own reason. */
+function unloadedReason(ctx: Ctx, legs: Leg[]): string {
+  return legs.some((l) => ctx.absent.has(l.buxferAccountId))
+    ? "account absent from Buxfer"
+    : "account not loaded";
 }
 
 /** Why a row is not loaded before any mapping, or null to keep it. */
@@ -166,7 +174,9 @@ function baseItem(
 
 function plainItem(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
   const goaldyId = ctx.accountMap.get(leg.buxferAccountId);
-  if (goaldyId === undefined) return withhold(ctx, trx, "account not loaded");
+  if (goaldyId === undefined) {
+    return withhold(ctx, trx, unloadedReason(ctx, [leg]));
+  }
   const currency = ctx.currencyOf.get(leg.buxferAccountId);
   if (!currency) return withhold(ctx, trx, "no currency");
   const rule = TYPE_TABLE[trx.type];
@@ -186,7 +196,9 @@ function plainItem(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
 
 function oneSidedTransfer(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
   const goaldyId = ctx.accountMap.get(leg.buxferAccountId);
-  if (goaldyId === undefined) return withhold(ctx, trx, "account not loaded");
+  if (goaldyId === undefined) {
+    return withhold(ctx, trx, unloadedReason(ctx, [leg]));
+  }
   const signed = leg.sign * Math.abs(trx.amount);
   const goaldyType = ctx.goaldyTypeOf.get(goaldyId) ?? "";
   if (VALUED_TYPES.has(goaldyType)) {
@@ -211,7 +223,9 @@ function oneSidedTransfer(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
 
 function twoSidedTransfer(ctx: Ctx, trx: BuxferTransaction, legs: Leg[]): void {
   const mapped = legs.filter((l) => ctx.accountMap.has(l.buxferAccountId));
-  if (mapped.length === 0) return withhold(ctx, trx, "account not loaded");
+  if (mapped.length === 0) {
+    return withhold(ctx, trx, unloadedReason(ctx, legs));
+  }
   const currencies = legs.map((l) => ctx.currencyOf.get(l.buxferAccountId));
   if (mapped.length === 2) {
     if (currencies.some((c) => !c)) return withhold(ctx, trx, "no currency");
@@ -272,7 +286,7 @@ export function mapTransactions(
   accountMap: Map<string, string>,
   goaldyTypeOf: Map<string, string>,
   tags: ReturnType<typeof tagPaths>,
-  opts: { batchSize: number },
+  opts: { batchSize: number; absentCurrency?: Map<string, string> },
 ): MappedTransactions {
   const currencyOf = new Map(
     snapshot.accounts.map((a) => [
@@ -280,6 +294,15 @@ export function mapTransactions(
       a.currency ?? a.details?.currency ?? null,
     ]),
   );
+  const known = new Set(snapshot.accounts.map((a) => String(a.id)));
+  const absent = new Set(
+    absentAccounts(snapshot)
+      .map((a) => a.id)
+      .filter((id) => !known.has(id)),
+  );
+  for (const [id, currency] of opts.absentCurrency ?? []) {
+    currencyOf.set(id, currency);
+  }
   const out: MappedTransactions = {
     batches: [],
     withheld: [],
@@ -290,6 +313,7 @@ export function mapTransactions(
     accountMap,
     goaldyTypeOf,
     currencyOf,
+    absent,
     tags,
     out,
     built: [],

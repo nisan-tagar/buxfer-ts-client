@@ -9,6 +9,7 @@ export interface LoadReport {
     skipped: number;
     refused: { buxferId: string; reason: string }[];
     warnings: string[];
+    absent: { buxferId: string; name: string | null; rows: number }[];
   };
   tags: { created: number };
   transactions: {
@@ -61,6 +62,11 @@ export function renderReport(r: LoadReport): string {
     `  refused: ${a.refused.length}`,
   );
   for (const f of a.refused) lines.push(`    ${f.buxferId}: ${f.reason}`);
+  for (const x of a.absent) {
+    lines.push(
+      `  absent from Buxfer: ${x.buxferId} "${x.name ?? ""}" (${x.rows} rows) — add it to config.etl.jsonc as "skip", { goaldyAccountId } or { create: { type, currency } }`,
+    );
+  }
   for (const w of a.warnings) lines.push(`  warning: ${w}`);
   lines.push("", "Tags", `  created: ${r.tags.created}`);
   lines.push(

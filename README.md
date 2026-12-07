@@ -164,7 +164,10 @@ npm run etl -- run [--from YYYY-MM-DD] [--out snapshots] [same flags]   # extrac
   "accounts": {
     // keyed by Buxfer account id: pin to a Goaldy account, or leave the account out of the load
     "1001": { "goaldyAccountId": "acc_example_1" },
-    "1002": "skip"
+    "1002": "skip",
+    // an id that transactions reference but Buxfer no longer lists (closed or deleted) is reported, never invented:
+    // decide per id with "skip", { goaldyAccountId } or a create entry (archived defaults to true)
+    "2001": { "create": { "type": "savings", "currency": "ILS", "name": "Old savings", "archived": true } }
   }
 }
 ```

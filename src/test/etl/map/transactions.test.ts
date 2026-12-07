@@ -434,4 +434,62 @@ describe("mapTransactions", () => {
     });
     expect(res.batches.map((b) => b.length)).toEqual([1, 2]);
   });
+
+  it("withholds a leg of an account absent from Buxfer with its own reason", () => {
+    const row = {
+      id: 9001,
+      status: "cleared",
+      description: "d",
+      amount: 10,
+      date: "2024-01-01",
+      type: "expense",
+      isFutureDated: false,
+      tags: "",
+      tagNames: [],
+      accountId: 4242,
+      accountName: "Gone",
+    } as unknown as BuxferTransaction;
+    const res = run(fullMap(), 1000, {
+      ...snapshot,
+      transactions: [row],
+    } as Snapshot);
+    expect(res.withheld.map((w) => w.reason)).toEqual([
+      "account absent from Buxfer",
+    ]);
+  });
+
+  it("keeps account not loaded for an existing account that is not mapped", () => {
+    const map = fullMap();
+    map.delete("1002");
+    const res = run(map);
+    expect(withheldFor(res, 5004)[0].reason).toBe("account not loaded");
+  });
+
+  it("loads an absent account's row once the owner mapped it, using its currency", () => {
+    const row = {
+      id: 9002,
+      status: "cleared",
+      description: "d",
+      amount: 10,
+      date: "2024-01-01",
+      type: "expense",
+      isFutureDated: false,
+      tags: "",
+      tagNames: [],
+      accountId: 4242,
+    } as unknown as BuxferTransaction;
+    const map = new Map([["4242", "gX"]]);
+    const res = mapTransactions(
+      { ...snapshot, transactions: [row] } as Snapshot,
+      map,
+      new Map([["gX", "checking"]]),
+      tags,
+      { batchSize: 10, absentCurrency: new Map([["4242", "EUR"]]) },
+    );
+    expect(res.batches.flat()[0]).toMatchObject({
+      account_id: "gX",
+      currency: "EUR",
+      amount: -10,
+    });
+  });
 });

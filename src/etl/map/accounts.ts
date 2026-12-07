@@ -1,6 +1,6 @@
 import { EtlConfig } from "../config";
 import { GoaldyAccount } from "../goaldy/api";
-import { SnapshotAccount } from "../snapshot";
+import { Snapshot, SnapshotAccount } from "../snapshot";
 
 export const ACCOUNT_TYPE_MAP: Record<string, string> = {
   Checking: "checking",
@@ -52,7 +52,49 @@ export type AccountAction =
       warning?: string;
     }
   | { kind: "skip"; buxferId: string }
+  | { kind: "absent"; buxferId: string; name: string | null; rows: number }
   | { kind: "refuse"; buxferId: string; reason: string };
+
+export interface AbsentAccount {
+  id: string;
+  name: string | null;
+  rows: number;
+}
+
+/**
+ * Account ids that transaction legs reference but `snapshot.accounts` lacks
+ * (closed or deleted in Buxfer): most frequent name seen and leg count,
+ * busiest first.
+ */
+export function absentAccounts(snapshot: Snapshot): AbsentAccount[] {
+  const known = new Set(snapshot.accounts.map((a) => String(a.id)));
+  const seen = new Map<string, { rows: number; names: Map<string, number> }>();
+  const note = (id: unknown, name: unknown) => {
+    const key = String(id);
+    if (known.has(key)) return;
+    const e = seen.get(key) ?? { rows: 0, names: new Map() };
+    e.rows++;
+    if (typeof name === "string" && name !== "") {
+      e.names.set(name, (e.names.get(name) ?? 0) + 1);
+    }
+    seen.set(key, e);
+  };
+  for (const t of snapshot.transactions ?? []) {
+    if (t.type === "transfer") {
+      if (t.fromAccount) note(t.fromAccount.id, t.fromAccount.name);
+      if (t.toAccount) note(t.toAccount.id, t.toAccount.name);
+    } else {
+      note(t.accountId, t.accountName);
+    }
+  }
+  return [...seen.entries()]
+    .map(([id, e]) => ({
+      id,
+      name: [...e.names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+      rows: e.rows,
+    }))
+    .sort((a, b) => b.rows - a.rows);
+}
 
 const norm = (s: string) => s.trim().toLowerCase();
 
@@ -60,6 +102,7 @@ export function planAccounts(
   snapshot: SnapshotAccount[],
   goaldy: GoaldyAccount[],
   overrides: EtlConfig["accounts"],
+  absent: AbsentAccount[] = [],
 ): AccountAction[] {
   const numberCounts = new Map<string, number>();
   for (const a of snapshot) {
@@ -68,7 +111,43 @@ export function planAccounts(
     if (n !== null) numberCounts.set(n, (numberCounts.get(n) ?? 0) + 1);
   }
 
-  return snapshot.map((account): AccountAction => {
+  const planAbsent = (a: AbsentAccount): AccountAction => {
+    const buxferId = a.id;
+    const override = overrides[buxferId];
+    if (override === undefined) {
+      return { kind: "absent", buxferId, name: a.name, rows: a.rows };
+    }
+    if (override === "skip") return { kind: "skip", buxferId };
+    if ("goaldyAccountId" in override) {
+      if (!goaldy.some((g) => g.id === override.goaldyAccountId)) {
+        return {
+          kind: "refuse",
+          buxferId,
+          reason: `unknown Goaldy account ${override.goaldyAccountId}`,
+        };
+      }
+      return {
+        kind: "matched-by-override",
+        buxferId,
+        goaldyId: override.goaldyAccountId,
+      };
+    }
+    const c = override.create;
+    return {
+      kind: "create",
+      buxferId,
+      account: {
+        name: c.name ?? a.name ?? `Buxfer account ${buxferId}`,
+        type: c.type,
+        currency: c.currency,
+        institution: null,
+        accountNumber: null,
+      },
+      archived: c.archived ?? true,
+    };
+  };
+
+  const actions = snapshot.map((account): AccountAction => {
     const buxferId = String(account.id);
     const refuse = (reason: string): AccountAction => ({
       kind: "refuse",
@@ -77,6 +156,9 @@ export function planAccounts(
     });
     const override = overrides[buxferId];
     if (override === "skip") return { kind: "skip", buxferId };
+    if (override !== undefined && "create" in override) {
+      return refuse("create override is only for accounts absent from Buxfer");
+    }
 
     const { details } = account;
     if (details === null) {
@@ -149,6 +231,7 @@ export function planAccounts(
     }
     return action;
   });
+  return [...actions, ...absent.map(planAbsent)];
 }
 
 /** buxferId → goaldyId once creates have executed (`created`: buxferId → new id). */

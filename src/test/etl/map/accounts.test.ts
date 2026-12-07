@@ -1,12 +1,13 @@
 import {
   ACCOUNT_TYPE_MAP,
   AccountAction,
+  absentAccounts,
   accountMapOf,
   extractAccountNumber,
   moneymanJoinSplit,
   planAccounts,
 } from "../../../etl/map/accounts";
-import { readSnapshot, SnapshotAccount } from "../../../etl/snapshot";
+import { readSnapshot, Snapshot, SnapshotAccount } from "../../../etl/snapshot";
 import { GoaldyAccount } from "../../../etl/goaldy/api";
 
 let accounts: SnapshotAccount[];
@@ -400,5 +401,113 @@ describe("accountMapOf", () => {
       ["3", "C"],
       ["4", "D"],
     ]);
+  });
+});
+
+describe("absentAccounts", () => {
+  const trx = (o: object) => ({ type: "expense", ...o });
+  const snap = (transactions: object[], ids: number[] = [1001]): Snapshot =>
+    ({
+      accounts: ids.map((id) => ({ id, name: `a${id}` })),
+      transactions,
+    }) as unknown as Snapshot;
+
+  it("counts legs of every shape, majority name, sorted by rows", () => {
+    const s = snap([
+      trx({ accountId: 1001, accountName: "known" }),
+      trx({ accountId: 7, accountName: "Old Name" }),
+      trx({ accountId: 7, accountName: "Old Name" }),
+      trx({ accountId: 7, accountName: "Other" }),
+      trx({ type: "transfer", fromAccount: { id: 8, name: "Gone" } }),
+      trx({
+        type: "transfer",
+        fromAccount: { id: 1001, name: "known" },
+        toAccount: { id: 8, name: "Gone" },
+      }),
+      trx({ accountId: 0, accountName: "Zero" }),
+      trx({ accountId: 0 }),
+    ]);
+    expect(absentAccounts(s)).toEqual([
+      { id: "7", name: "Old Name", rows: 3 },
+      { id: "8", name: "Gone", rows: 2 },
+      { id: "0", name: "Zero", rows: 2 },
+    ]);
+  });
+
+  it("gives a null name when no row names the account", () => {
+    expect(absentAccounts(snap([trx({ accountId: 9 })]))).toEqual([
+      { id: "9", name: null, rows: 1 },
+    ]);
+  });
+});
+
+describe("planAccounts for absent accounts", () => {
+  const absent = [{ id: "7", name: "Old Name", rows: 3 }];
+  const plan = (o: Parameters<typeof planAccounts>[2]) =>
+    planAccounts([], [g({ id: "G", type: "loan" })], o, absent);
+
+  it("reports an absent account with no override", () => {
+    expect(plan({})).toEqual([
+      { kind: "absent", buxferId: "7", name: "Old Name", rows: 3 },
+    ]);
+  });
+  it("skips", () => {
+    expect(plan({ "7": "skip" })).toEqual([{ kind: "skip", buxferId: "7" }]);
+  });
+  it("maps to an existing Goaldy account without type or currency checks", () => {
+    expect(plan({ "7": { goaldyAccountId: "G" } })).toEqual([
+      { kind: "matched-by-override", buxferId: "7", goaldyId: "G" },
+    ]);
+  });
+  it("refuses an unknown Goaldy account", () => {
+    expect(plan({ "7": { goaldyAccountId: "nope" } })).toEqual([
+      { kind: "refuse", buxferId: "7", reason: "unknown Goaldy account nope" },
+    ]);
+  });
+  it("creates with defaults: archived, Buxfer name, no institution or number", () => {
+    expect(
+      plan({ "7": { create: { type: "savings", currency: "EUR" } } }),
+    ).toEqual([
+      {
+        kind: "create",
+        buxferId: "7",
+        account: {
+          name: "Old Name",
+          type: "savings",
+          currency: "EUR",
+          institution: null,
+          accountNumber: null,
+        },
+        archived: true,
+      },
+    ]);
+  });
+  it("create honours name and archived, and falls back to Buxfer account <id>", () => {
+    const [a] = planAccounts(
+      [],
+      [],
+      {
+        "7": {
+          create: {
+            name: "Mine",
+            type: "checking",
+            currency: "ILS",
+            archived: false,
+          },
+        },
+      },
+      absent,
+    );
+    expect(a).toMatchObject({ account: { name: "Mine" }, archived: false });
+    const [b] = planAccounts(
+      [],
+      [],
+      { "9": { create: { type: "checking", currency: "ILS" } } },
+      [{ id: "9", name: null, rows: 1 }],
+    );
+    expect(b).toMatchObject({ account: { name: "Buxfer account 9" } });
+  });
+  it("accountMapOf ignores absent actions", () => {
+    expect(accountMapOf(plan({}), new Map()).size).toBe(0);
   });
 });

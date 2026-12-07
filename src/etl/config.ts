@@ -1,12 +1,36 @@
 import * as fs from "fs";
 import * as path from "path";
 import stripJsonComments from "strip-json-comments";
+import { ACCOUNT_TYPE_MAP } from "./map/accounts";
 
 export interface EtlConfig {
   goaldy: { baseUrl: string; tokenEnv: string };
   load: { tags: "keep" | "replace" };
-  accounts: Record<string, { goaldyAccountId: string } | "skip">;
+  accounts: Record<string, AccountOverride>;
 }
+
+export type GoaldyAccountType =
+  | "checking"
+  | "savings"
+  | "credit"
+  | "investment"
+  | "retirement"
+  | "real_estate"
+  | "loan";
+
+export type AccountOverride =
+  | { goaldyAccountId: string }
+  | "skip"
+  | {
+      create: {
+        name?: string;
+        type: GoaldyAccountType;
+        currency: string;
+        archived?: boolean;
+      };
+    };
+
+const GOALDY_TYPES = new Set<string>(Object.values(ACCOUNT_TYPE_MAP));
 
 export class ConfigError extends Error {}
 
@@ -72,9 +96,35 @@ export function loadEtlConfig(
       if (v === "skip") accounts[id] = "skip";
       else if (isObject(v) && isNonEmptyString(v.goaldyAccountId)) {
         accounts[id] = { goaldyAccountId: v.goaldyAccountId };
+      } else if (isObject(v) && isObject(v.create)) {
+        const c = v.create;
+        if (typeof c.type !== "string" || !GOALDY_TYPES.has(c.type)) {
+          return fail(
+            `accounts.${id}.create.type must be one of ${[...GOALDY_TYPES].join(", ")}`,
+          );
+        }
+        if (!isNonEmptyString(c.currency)) {
+          return fail(
+            `accounts.${id}.create.currency must be a non-empty string`,
+          );
+        }
+        if (c.name !== undefined && !isNonEmptyString(c.name)) {
+          return fail(`accounts.${id}.create.name must be a non-empty string`);
+        }
+        if (c.archived !== undefined && typeof c.archived !== "boolean") {
+          return fail(`accounts.${id}.create.archived must be a boolean`);
+        }
+        accounts[id] = {
+          create: {
+            ...(c.name !== undefined && { name: c.name as string }),
+            type: c.type as GoaldyAccountType,
+            currency: c.currency,
+            ...(c.archived !== undefined && { archived: c.archived }),
+          },
+        };
       } else {
         return fail(
-          `accounts.${id} must be "skip" or { "goaldyAccountId": "<non-empty string>" }`,
+          `accounts.${id} must be "skip", { "goaldyAccountId": "<non-empty string>" } or { "create": { "type", "currency" } }`,
         );
       }
     }

@@ -27,6 +27,11 @@ export async function executeAccountPlan(
     created: 0,
     skipped: 0,
     refused: [],
+    absent: actions.flatMap((a) =>
+      a.kind === "absent"
+        ? [{ buxferId: a.buxferId, name: a.name, rows: a.rows }]
+        : [],
+    ),
     warnings: actions.flatMap((a) =>
       "warning" in a && a.warning !== undefined ? [a.warning] : [],
     ),
@@ -53,6 +58,7 @@ export async function executeAccountPlan(
         report.skipped++;
         continue;
       case "refuse":
+      case "absent":
         continue;
     }
     if (a.patchNumber !== undefined) {

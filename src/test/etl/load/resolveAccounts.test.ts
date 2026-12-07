@@ -67,6 +67,7 @@ describe("executeAccountPlan", () => {
       skipped: 1,
       refused: [],
       warnings: [],
+      absent: [],
     });
   });
 
@@ -86,5 +87,18 @@ describe("executeAccountPlan", () => {
     expect(report.warnings).toEqual([
       "duplicate account number 4821 ignored for 1",
     ]);
+  });
+
+  it("reports absent accounts without any API call", async () => {
+    const api = fakeGoaldyApi();
+    const actions: AccountAction[] = [
+      { kind: "absent", buxferId: "7", name: "Old Name", rows: 3 },
+    ];
+    const { map, report } = await executeAccountPlan(api, actions);
+    expect(report.absent).toEqual([
+      { buxferId: "7", name: "Old Name", rows: 3 },
+    ]);
+    expect(map.size).toBe(0);
+    expect(api.calls.filter((c) => c.method !== "listAccounts")).toEqual([]);
   });
 });

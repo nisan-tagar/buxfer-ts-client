@@ -159,4 +159,70 @@ describe("loadSnapshot", () => {
     expect(methods).not.toContain("getBudget");
     expect(methods).not.toContain("putBudget");
   });
+
+  describe("accounts absent from Buxfer", () => {
+    const withAbsent = (): Snapshot => ({
+      ...snapshot,
+      transactions: [
+        ...snapshot.transactions,
+        {
+          id: 9100,
+          status: "cleared",
+          description: "ghost",
+          amount: 5,
+          date: "2024-02-01",
+          type: "expense",
+          isFutureDated: false,
+          tags: "",
+          tagNames: [],
+          accountId: 4242,
+          accountName: "Gone Account",
+        } as never,
+      ],
+    });
+
+    it("reports them and withholds their rows, in a real run and a dry run", async () => {
+      const lines: string[] = [];
+      const real = await loadSnapshot(
+        fakeGoaldyApi(),
+        withAbsent(),
+        config,
+        opts(),
+      );
+      expect(real.accounts.absent).toEqual([
+        { buxferId: "4242", name: "Gone Account", rows: 1 },
+      ]);
+      expect(real.transactions.withheld["account absent from Buxfer"]).toBe(1);
+      const dry = await loadSnapshot(
+        fakeGoaldyApi(),
+        withAbsent(),
+        config,
+        opts({ dryRun: true, log: (l) => lines.push(l) }),
+      );
+      expect(dry.accounts.absent).toEqual(real.accounts.absent);
+      expect(dry.transactions.withheld).toEqual(real.transactions.withheld);
+      expect(lines.join("\n")).toMatch(/absent.*4242.*Gone Account.*1 row/);
+    });
+
+    it("loads the row when config creates the account", async () => {
+      const api = fakeGoaldyApi();
+      const r = await loadSnapshot(
+        api,
+        withAbsent(),
+        {
+          ...config,
+          accounts: {
+            "4242": { create: { type: "checking", currency: "ILS" } },
+          },
+        },
+        opts(),
+      );
+      expect(r.accounts.absent).toEqual([]);
+      expect(r.accounts.created).toBe(8);
+      expect(r.transactions.withheld["account absent from Buxfer"]).toBe(
+        undefined,
+      );
+      expect(api.state.archived.size).toBe(2);
+    });
+  });
 });

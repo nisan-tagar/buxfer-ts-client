@@ -1,7 +1,7 @@
 import { EtlConfig } from "../config";
 import { EtlStep } from "../args";
 import { GoaldyApi, GoaldyTag } from "../goaldy/api";
-import { AccountAction, planAccounts } from "../map/accounts";
+import { absentAccounts, AccountAction, planAccounts } from "../map/accounts";
 import { balancePlan } from "../map/balances";
 import { mapBudgets } from "../map/budgets";
 import { normalizeTagPath, planTagTree, tagPaths } from "../map/tags";
@@ -32,6 +32,8 @@ function describeAction(a: AccountAction): string {
       return "create";
     case "skip":
       return "skip";
+    case "absent":
+      return `absent from Buxfer (${a.rows} rows): add to config.etl.jsonc`;
     case "refuse":
       return `refuse (${a.reason})`;
     default:
@@ -62,14 +64,27 @@ export async function loadSnapshot(
 
   // Accounts
   const goaldyAccounts = await api.listAccounts();
+  const absent = absentAccounts(snapshot);
   const actions = planAccounts(
     snapshot.accounts,
     goaldyAccounts,
     config.accounts,
+    absent,
   );
   const nameOf = new Map(
     snapshot.accounts.map((a) => [String(a.id), a.name ?? String(a.id)]),
   );
+  for (const a of absent) nameOf.set(a.id, a.name ?? `Buxfer account ${a.id}`);
+  // Absent accounts have no Buxfer currency: take it from the owner's mapping.
+  const absentCurrency = new Map<string, string>();
+  for (const a of actions) {
+    if (!absent.some((x) => x.id === a.buxferId)) continue;
+    if (a.kind === "create") absentCurrency.set(a.buxferId, a.account.currency);
+    else if (a.kind === "matched-by-override") {
+      const g = goaldyAccounts.find((x) => x.id === a.goaldyId);
+      if (g) absentCurrency.set(a.buxferId, g.currency);
+    }
+  }
   let accountMap: Map<string, string>;
   let accountsReport: LoadReport["accounts"];
   const goaldyTypeOf = new Map<string, string>();
@@ -85,15 +100,30 @@ export async function loadSnapshot(
       skipped: 0,
       refused: [],
       warnings: [],
+      absent: [],
     };
     accountMap = new Map();
     for (const g of goaldyAccounts) goaldyTypeOf.set(g.id, g.type);
     log("Account resolution");
     for (const a of actions) {
-      log(`  ${nameOf.get(a.buxferId)} -> ${describeAction(a)}`);
+      if (a.kind === "absent") {
+        log(
+          `  absent from Buxfer: ${a.buxferId} "${a.name ?? ""}" (${a.rows} rows)`,
+        );
+      } else {
+        log(`  ${nameOf.get(a.buxferId)} -> ${describeAction(a)}`);
+      }
       if ("warning" in a && a.warning !== undefined) {
         accountsReport.warnings.push(a.warning);
         log(`  warning: ${a.warning}`);
+      }
+      if (a.kind === "absent") {
+        accountsReport.absent.push({
+          buxferId: a.buxferId,
+          name: a.name,
+          rows: a.rows,
+        });
+        continue;
       }
       if (a.kind === "matched-by-number") accountsReport.matchedByNumber++;
       else if (a.kind === "matched-by-name") accountsReport.matchedByName++;
@@ -155,6 +185,7 @@ export async function loadSnapshot(
   // Mapping
   const mapped = mapTransactions(snapshot, accountMap, goaldyTypeOf, paths, {
     batchSize: BATCH_SIZE,
+    absentCurrency,
   });
   const withheld: Record<string, number> = {};
   for (const w of mapped.withheld) {

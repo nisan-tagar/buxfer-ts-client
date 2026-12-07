@@ -15,6 +15,7 @@ const report: LoadReport = {
     skipped: 4,
     refused: [{ buxferId: "77", reason: "bad type" }],
     warnings: ["duplicate account number 4821 ignored for 78"],
+    absent: [{ buxferId: "7", name: "Old Name", rows: 3 }],
   },
   tags: { created: 5 },
   transactions: {
@@ -68,6 +69,7 @@ describe("report", () => {
       "matched by number: 1",
       "created: 3",
       "77: bad type",
+      'absent from Buxfer: 7 "Old Name" (3 rows) — add it to config.etl.jsonc as "skip", { goaldyAccountId } or { create: { type, currency } }',
       "warning: duplicate account number 4821 ignored for 78",
       "created: 5",
       "#8: boom",

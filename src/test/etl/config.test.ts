@@ -79,4 +79,43 @@ describe("loadEtlConfig", () => {
     expect(() => loadEtlConfig("/nonexistent/config.etl.jsonc")).toThrow(
       "/nonexistent/config.etl.jsonc",
     ));
+
+  describe("accounts create entries", () => {
+    const withAccounts = (a: string) =>
+      write(
+        `{ "goaldy": { "baseUrl": "https://x.test", "tokenEnv": "T" }, "accounts": ${a} }`,
+      );
+    it("parses a create entry", () => {
+      const c = loadEtlConfig(
+        withAccounts(
+          `{ "7": { "create": { "type": "savings", "currency": "EUR" } },
+             "8": { "create": { "name": "N", "type": "loan", "currency": "ILS", "archived": false } } }`,
+        ),
+      );
+      expect(c.accounts).toEqual({
+        "7": { create: { type: "savings", currency: "EUR" } },
+        "8": {
+          create: { name: "N", type: "loan", currency: "ILS", archived: false },
+        },
+      });
+    });
+    it("names the id for a bad type", () => {
+      expect(() =>
+        loadEtlConfig(
+          withAccounts(
+            `{ "7": { "create": { "type": "crypto", "currency": "EUR" } } }`,
+          ),
+        ),
+      ).toThrow(/accounts\.7.*type/);
+    });
+    it("names the id for an empty currency", () => {
+      expect(() =>
+        loadEtlConfig(
+          withAccounts(
+            `{ "7": { "create": { "type": "loan", "currency": " " } } }`,
+          ),
+        ),
+      ).toThrow(/accounts\.7.*currency/);
+    });
+  });
 });
