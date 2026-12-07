@@ -1,4 +1,4 @@
-import axios, { AxiosRequestConfig } from "axios";
+import axios, { AxiosInstance, AxiosRequestConfig } from "axios";
 import {
   getTransactionsDateRange,
   preprocessBuxferTransactions as processBuxferTransactions,
@@ -87,6 +87,18 @@ function toEditPayload(tx: BuxferTransaction): Partial<BuxferTransaction> {
   };
 }
 
+export class BuxferPagingError extends Error {
+  constructor(
+    public expected: number,
+    public received: number,
+  ) {
+    super(
+      `Buxfer transactions paging mismatch: expected ${expected} transactions, received ${received}`,
+    );
+    this.name = "BuxferPagingError";
+  }
+}
+
 export class BuxferApiClient {
   private authToken: string | null = null;
   private authTokenCreation: Date | null = null;
@@ -98,6 +110,7 @@ export class BuxferApiClient {
   constructor(
     private readonly email: string,
     private readonly password: string,
+    private readonly http: AxiosInstance = axios,
   ) {}
 
   public async login(): Promise<void> {
@@ -177,8 +190,9 @@ export class BuxferApiClient {
 
     this.log(JSON.stringify(config), "info");
     try {
-      let response = (await axios.request<BuxferResponseContainer>(config))
-        .data;
+      let response = (
+        await this.http.request<BuxferResponseContainer>(config)
+      ).data;
       return response.response;
     } catch (error) {
       if (error instanceof Error) {
@@ -357,6 +371,59 @@ export class BuxferApiClient {
       queryParams,
     );
     return response.transactions;
+  }
+
+  private async getTransactionsPage(
+    params: Record<string, any> | undefined,
+    page: number,
+  ): Promise<{ numTransactions: number; transactions: BuxferTransaction[] }> {
+    const response = await this.makeApiRequest<GetTransactionsResponseData>(
+      "transactions",
+      "GET",
+      undefined,
+      { ...params, page },
+    );
+    return {
+      numTransactions: Number(response.numTransactions),
+      transactions: response.transactions,
+    };
+  }
+
+  /**
+   * Pages through every transaction matching the criteria (100 per request).
+   * Deduplicates by id; if the collected count disagrees with the count Buxfer
+   * reports, pulls once more, then throws BuxferPagingError.
+   * @param queryParams Optional api query params, passed unchanged on every page
+   * @returns All matching transactions
+   */
+  async getAllTransactions(
+    queryParams?: Record<string, any>,
+  ): Promise<BuxferTransaction[]> {
+    let expected = 0;
+    let collected = new Map<number, BuxferTransaction>();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      collected = new Map();
+      let page = 1;
+      do {
+        const result = await this.getTransactionsPage(queryParams, page);
+        if (page === 1) {
+          expected = result.numTransactions;
+        }
+        if (result.transactions.length === 0) {
+          break;
+        }
+        for (const trx of result.transactions) {
+          if (!collected.has(trx.id as number)) {
+            collected.set(trx.id as number, trx);
+          }
+        }
+        page++;
+      } while (collected.size < expected);
+      if (collected.size === expected) {
+        return [...collected.values()];
+      }
+    }
+    throw new BuxferPagingError(expected, collected.size);
   }
 
   /**

@@ -6,6 +6,8 @@ export interface BuxferAccount {
   // Additional properties related to accounts (e.g., currency, etc.)
   type?: "CREDIT CARD" | "CHECKING" | "SAVINGS" | "INVESTMENT" | "LOAN";
   lastSynced?: string;
+  currency?: string;
+  totalCreditLine?: number;
   // ...
 }
 
@@ -99,7 +101,10 @@ export interface BuxferTransaction {
     | "capital_loss"
     | "sharedBill"
     | "paidForFriend"
-    | "settlement";
+    | "settlement"
+    | "investment purchase"
+    | "investment sale"
+    | "dividend";
   transactionType?: string;
   status: "cleared" | "pending";
   // Parameters for type = sharedBill
