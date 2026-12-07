@@ -246,6 +246,10 @@ export function planAccounts(
       );
     }
     const action: AccountAction = { kind, buxferId, goaldyId: match.id };
+    if (match.postLoanInterest === true) {
+      const interest = `Goaldy account ${match.id} posts loan interest automatically — historical valuations will post interest; turn it off before loading`;
+      warning = warning === undefined ? interest : `${warning}; ${interest}`;
+    }
     if (warning !== undefined) action.warning = warning;
     if (kind === "matched-by-name" && match.accountNumber === null && number) {
       action.patchNumber = number;

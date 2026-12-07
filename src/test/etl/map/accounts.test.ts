@@ -570,3 +570,36 @@ describe("planAccounts for absent accounts", () => {
     expect(accountMapOf(plan({}), new Map()).size).toBe(0);
   });
 });
+
+describe("postLoanInterest warning", () => {
+  const plan = (flag: boolean | undefined) => {
+    const [loan] = withDetails("1005", {});
+    return planAccounts(
+      [loan],
+      [
+        g({
+          id: "L",
+          name: loan.name!,
+          type: "loan",
+          currency: loan.currency!,
+          postLoanInterest: flag,
+        }),
+      ],
+      {},
+    )[0];
+  };
+
+  it("warns on a matched loan that posts interest automatically", () => {
+    expect(plan(true)).toMatchObject({
+      kind: "matched-by-name",
+      goaldyId: "L",
+      warning:
+        "Goaldy account L posts loan interest automatically — historical valuations will post interest; turn it off before loading",
+    });
+  });
+
+  it("does not warn when the flag is off or undefined", () => {
+    expect("warning" in plan(false)).toBe(false);
+    expect("warning" in plan(undefined)).toBe(false);
+  });
+});

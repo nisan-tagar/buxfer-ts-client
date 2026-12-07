@@ -9,6 +9,8 @@ export interface GoaldyAccount {
   currency: string;
   accountNumber: string | null;
   isClosed: boolean;
+  /** Loans only; on means a valuation write posts interest. Read-only here. */
+  postLoanInterest?: boolean;
 }
 
 export interface GoaldyTag {
