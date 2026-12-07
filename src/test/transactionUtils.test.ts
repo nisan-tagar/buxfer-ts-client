@@ -92,4 +92,19 @@ describe.only("transactionUtilsTest", () => {
       addedTransactions.length,
     );
   });
+
+  it("transactionHash tolerates a missing accountId", () => {
+    const base: BuxferTransaction = {
+      description: "one-sided adjustment",
+      date: "2024-04-26",
+      type: "transfer",
+      amount: 5,
+      status: "reconciled",
+      toAccount: { id: 1, name: "acc" },
+    };
+    expect(() => transactionHash(base)).not.toThrow();
+    expect(transactionHash(base)).toEqual(
+      transactionHash({ ...base, accountId: undefined }),
+    );
+  });
 });

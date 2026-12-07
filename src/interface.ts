@@ -75,7 +75,7 @@ export interface BuxferTransaction {
   description: string;
   amount: number;
   expenseAmount?: number;
-  accountId: number;
+  accountId?: number; // absent on two-sided/one-sided transfers in GET responses
   accountName?: string;
   fromAccountId?: string;
   toAccountId?: string;
@@ -106,7 +106,7 @@ export interface BuxferTransaction {
     | "investment sale"
     | "dividend";
   transactionType?: string;
-  status: "cleared" | "pending";
+  status: "cleared" | "pending" | "reconciled";
   // Parameters for type = sharedBill
   payers?: [
     {
@@ -135,6 +135,7 @@ export interface BuxferTag {
   id: string;
   name: string;
   parentId: string;
+  relativeName?: string;
 }
 
 export interface BuxferBudget {

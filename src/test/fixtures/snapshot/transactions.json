@@ -4,12 +4,14 @@
     "status": "cleared",
     "description": "Opening balance",
     "amount": 1659.29,
-    "accountId": 1001,
-    "accountName": "4821-Alder Bank Everyday",
     "date": "2024-01-01",
-    "type": "income",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1001,
+      "name": "4821-Alder Bank Everyday"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -18,12 +20,14 @@
     "status": "cleared",
     "description": "Opening balance",
     "amount": 2505.95,
-    "accountId": 1007,
-    "accountName": "Retirement pot",
     "date": "2024-01-02",
-    "type": "income",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1007,
+      "name": "Retirement pot"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -32,12 +36,14 @@
     "status": "cleared",
     "description": "Opening balance",
     "amount": 1144.16,
-    "accountId": 1005,
-    "accountName": "6604-Fir Lending Car loan",
     "date": "2024-01-03",
-    "type": "income",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1005,
+      "name": "6604-Fir Lending Car loan"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -85,7 +91,7 @@
   },
   {
     "id": 5007,
-    "status": "cleared",
+    "status": "reconciled",
     "description": "orchid market",
     "amount": 2083.16,
     "accountId": 1001,
@@ -487,12 +493,14 @@
     "status": "cleared",
     "description": "Balance adjustment",
     "amount": 1868.77,
-    "accountId": 1001,
-    "accountName": "4821-Alder Bank Everyday",
     "date": "2024-10-27",
-    "type": "expense",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1001,
+      "name": "4821-Alder Bank Everyday"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -501,12 +509,14 @@
     "status": "cleared",
     "description": "Balance adjustment",
     "amount": 162.35,
-    "accountId": 1007,
-    "accountName": "Retirement pot",
     "date": "2024-11-03",
-    "type": "expense",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "fromAccount": {
+      "id": 1007,
+      "name": "Retirement pot"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -515,12 +525,14 @@
     "status": "cleared",
     "description": "Balance adjustment",
     "amount": 1871.69,
-    "accountId": 1005,
-    "accountName": "6604-Fir Lending Car loan",
     "date": "2024-11-10",
-    "type": "expense",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1005,
+      "name": "6604-Fir Lending Car loan"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -573,12 +585,14 @@
     "status": "cleared",
     "description": "Equity Appraisal",
     "amount": 1057.31,
-    "accountId": 1006,
-    "accountName": "Maple Street flat",
     "date": "2025-02-04",
-    "type": "income",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1006,
+      "name": "Maple Street flat"
+    },
     "tags": "",
     "tagNames": []
   },

@@ -22,7 +22,6 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-type FixtureTag = BuxferTag & { relativeName: string };
 type Row = Omit<BuxferTransaction, "accountId" | "id" | "status"> &
   Partial<Pick<BuxferTransaction, "accountId" | "status">>;
 
@@ -111,7 +110,7 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
     [2014, "Flights", 2013],
     [2015, "added-by-moneyman-etl", -1],
   ];
-  const tags: FixtureTag[] = tagDefs.map(([id, name, parentId]) => ({
+  const tags: BuxferTag[] = tagDefs.map(([id, name, parentId]) => ({
     id: String(id),
     name,
     parentId: String(parentId),
@@ -145,19 +144,38 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
     ...tagged(tagNames),
   });
 
-  // Opening balances and adjustments (one-sided).
+  // Opening balances and adjustments: one-sided transfers, positive amount;
+  // toAccount = increase, fromAccount = decrease.
+  const adjust = (
+    a: SnapshotAccount,
+    desc: string,
+    day: number,
+    increase: boolean,
+  ): Row => ({
+    description: desc,
+    amount: amount(),
+    date: dateFromDay(day),
+    type: "transfer",
+    isPending: false,
+    isFutureDated: false,
+    ...(increase ? { toAccount: acc(a) } : { fromAccount: acc(a) }),
+    ...tagged([]),
+  });
   for (const [a, d] of [
     [checking, 0],
     [pension, 1],
     [loan, 2],
   ] as const) {
-    add(base(a, "income", "Opening balance", d, amount()));
-    add(base(a, "expense", "Balance adjustment", 300 + d * 7, amount()));
+    add(adjust(a, "Opening balance", d, true));
+    add(adjust(a, "Balance adjustment", 300 + d * 7, d !== 1));
   }
-  add(base(house, "income", "Equity Appraisal", 400, amount()));
+  add(adjust(house, "Equity Appraisal", 400, true));
 
   // One of each GET type.
-  add(base(checking, "expense", "orchid market", 40, amount(), ["Groceries"]));
+  add({
+    ...base(checking, "expense", "orchid market", 40, amount(), ["Groceries"]),
+    status: "reconciled",
+  });
   add(base(checking, "income", "lantern studio payout", 41, amount()));
   add(base(invest, "investment purchase", "quartz fund units", 120, amount()));
   add(base(invest, "investment sale", "quartz fund units", 240, amount()));
