@@ -148,7 +148,34 @@ Edit complete — successful batches: 1, failed: 0
 
 `npm run etl -- extract` pulls a full snapshot of your Buxfer account: accounts with their types, tags, every transaction, rules and budgets. They are written as six JSON files to `snapshots/<timestamp>/` (`snapshots/` is gitignored). It reads the whole history by default; pass `--from YYYY-MM-DD` to narrow it, and `--out <dir>` to change the root directory. Credentials come from `BUXFER_EMAIL` / `BUXFER_PASSWORD` in `.env`.
 
-A `load` command that pushes a snapshot into Goaldy will arrive in a later version.
+## Loading a snapshot into Goaldy
+
+```bash
+npm run etl -- load --snapshot latest [--out snapshots] [--tags keep|replace] [--dry-run] [--reset] [--skip transactions|balances|budgets]...
+npm run etl -- run [--from YYYY-MM-DD] [--out snapshots] [same flags]   # extract, then load that snapshot
+```
+
+`load` reads `config.etl.jsonc` from the project root (gitignored) and the Goaldy API token from the environment variable named by `goaldy.tokenEnv`. A missing token or config exits with status 1.
+
+```jsonc
+{
+  "goaldy": { "baseUrl": "http://localhost:3000", "tokenEnv": "GOALDY_TOKEN" },
+  "load": { "tags": "replace" }, // "keep" | "replace": what to do with tags of already-loaded transactions
+  "accounts": {
+    // keyed by Buxfer account id: pin to a Goaldy account, or leave the account out of the load
+    "1001": { "goaldyAccountId": "acc_example_1" },
+    "1002": "skip"
+  }
+}
+```
+
+Steps, in order: (reset), resolve accounts (matched by account number, then name, else created; any refusal aborts before the first write), tag tree, transactions, balances, budgets. Re-running is idempotent: existing transactions are skipped, balances and budgets report `unchanged`.
+
+- `--dry-run` performs only reads, prints the account resolution table, tags to create, planned batches, withheld rows per reason and, per ledger account, `Buxfer balance / loaded sum (= value) / withheld sum`, then the planned report under a `DRY RUN` banner. Nothing is written.
+- `--reset` is destructive: it calls `DELETE /api/data` with `{ confirm: "DELETE" }` on the Goaldy instance first, wiping its financial data. Combine with `--dry-run` to see it announced without running it.
+- `--tags keep|replace` overrides `load.tags`.
+- `--skip` drops a step (repeatable).
+- The report is printed and, on a real run, written as `report.json` next to the snapshot. It counts accounts matched/created/skipped/refused, tags created, transactions created/skipped/errors/withheld, transfers linked, balances, valuations and budgets.
 
 ---
 

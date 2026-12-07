@@ -1,39 +1,75 @@
 import "dotenv/config";
 import fs from "fs";
 import path from "path";
-import { parseArgs, UsageError, USAGE } from "./args";
+import { EtlArgs, parseArgs, UsageError, USAGE } from "./args";
 import { extractSnapshot, productionDeps } from "./extract";
-import { writeSnapshot } from "./snapshot";
+import { loadEtlConfig } from "./config";
+import { GoaldyClient } from "./goaldy/client";
+import { loadSnapshot } from "./load/load";
+import { renderReport, writeReport } from "./load/report";
+import { readSnapshot, resolveSnapshotDir, writeSnapshot } from "./snapshot";
 
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
-  // load/run are wired in a later task.
-  if (args.command !== "extract") {
-    throw new UsageError(`${args.command} is not wired yet`);
-  }
-  const { from, out } = args;
-
+async function extractTo(from: string | undefined, out: string) {
   const { BUXFER_EMAIL, BUXFER_PASSWORD } = process.env;
   if (!BUXFER_EMAIL || !BUXFER_PASSWORD) {
     throw new Error(
       "BUXFER_EMAIL and BUXFER_PASSWORD must be set in environment / .env file.",
     );
   }
-
   const outDir = path.resolve(process.cwd(), out);
   // Fail on an unwritable --out now, not after the full network pull.
   await fs.promises.mkdir(outDir, { recursive: true });
-
   const snapshot = await extractSnapshot(
     productionDeps({ BUXFER_EMAIL, BUXFER_PASSWORD }),
     { from },
   );
   const dir = await writeSnapshot(outDir, snapshot);
-
   for (const [name, count] of Object.entries(snapshot.manifest.counts)) {
     console.log(`${name} ${count}`);
   }
   console.log(`Snapshot written to ${dir}`);
+  return dir;
+}
+
+async function loadFrom(
+  dir: string,
+  args: Extract<EtlArgs, { command: "load" | "run" }>,
+): Promise<void> {
+  const config = loadEtlConfig();
+  const token = process.env[config.goaldy.tokenEnv];
+  if (!token) {
+    throw new Error(
+      `${config.goaldy.tokenEnv} must be set in environment / .env file.`,
+    );
+  }
+  const api = new GoaldyClient(config.goaldy.baseUrl, token);
+  const snapshot = await readSnapshot(dir);
+  const report = await loadSnapshot(api, snapshot, config, {
+    dryRun: args.dryRun,
+    reset: args.reset,
+    tags: args.tags ?? config.load.tags,
+    skip: args.skip,
+    log: (line) => console.log(line),
+  });
+  if (args.dryRun) console.log("\nDRY RUN — nothing written");
+  console.log(renderReport(report));
+  if (!args.dryRun) await writeReport(dir, report);
+}
+
+async function main(): Promise<void> {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.command === "extract") {
+    await extractTo(args.from, args.out);
+  } else if (args.command === "run") {
+    const dir = await extractTo(args.from, args.out);
+    await loadFrom(dir, args);
+  } else {
+    const dir = await resolveSnapshotDir(
+      path.resolve(process.cwd(), args.out),
+      args.snapshot,
+    );
+    await loadFrom(dir, args);
+  }
 }
 
 main().catch((err: Error) => {
@@ -42,6 +78,7 @@ main().catch((err: Error) => {
     console.error(USAGE);
     process.exit(2);
   }
+  // RefusalError and GoaldyHttpError carry their full explanation in the message.
   console.error(err.message);
   process.exit(1);
 });

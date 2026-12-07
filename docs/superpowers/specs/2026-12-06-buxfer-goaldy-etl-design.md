@@ -1,10 +1,10 @@
 # Buxfer → Goaldy ETL — design
 
-Status: **approved by the owner 2026-12-06** · companion spec on the Goaldy side: `goaldy/docs/work/buxfer-etl-api/spec.md`
+Status: **approved by the owner 2026-12-06** · companion spec on the Goaldy side: `goaldy-app/docs/work/buxfer-etl-api/spec.md`
 
 ## 1. Intent
 
-Buxfer is the paid, daily system of record while Goaldy (a self-hosted household finance app, a sibling checkout `../goaldy`) is being built and changed in breaking ways. The ETL lets the owner refill any Goaldy instance from real Buxfer data in one command, instead of clicking through Goaldy's file-import screens after every reset. It is two independent stages:
+Buxfer is the paid, daily system of record while Goaldy (a self-hosted household finance app, a sibling checkout `../goaldy-app`) is being built and changed in breaking ways. The ETL lets the owner refill any Goaldy instance from real Buxfer data in one command, instead of clicking through Goaldy's file-import screens after every reset. It is two independent stages:
 
 1. **Extract**: pull everything Buxfer holds into a dated, self-contained JSON snapshot on disk.
 2. **Load** (optional): push a snapshot into a Goaldy instance through Goaldy's public REST API, safely re-runnable.
@@ -125,7 +125,7 @@ Every step is idempotent on Goaldy's side; a failure stops the run (fail loud, f
    - **Everything else** (`checking`, `savings`, `credit`, `investment`): `PUT /api/accounts/:id/balance` with `{ asOfDate: <manifest.pulledAt date>, value: <balance as of the loaded set>, method: "auto", source: "scraper" }` (`source` here is Goaldy's valuation provenance; the *transactions'* `source` is `"buxfer"`). "Balance as of the loaded set" = Buxfer's account `balance` minus the signed sum of that account's snapshot rows the load did **not** push (pending, future-dated, unmapped types), so the figure matches the rows Goaldy holds and a later run that loads those rows does not reverse an adjustment. Whether Buxfer's `balance` already excludes pending rows is unverified; the first `--dry-run` prints, per ledger account, Buxfer balance, sum of loaded rows and sum of withheld rows, and the subtraction rule is confirmed or dropped from that evidence before the first real load (a builder task with a test). Report per account what Goaldy did (opening / adjustment with delta / valuation created|updated|unchanged). A non-zero adjustment delta on a ledger account on a re-run is a warning: Goaldy and Buxfer disagree on the rows.
 5. **Budgets** (`loadBudgets.ts`, phase 2). For each Buxfer budget that names exactly one tag which is a leaf in Goaldy and whose period maps: read the tag's open generation; write `PUT /api/tags/:id/budget` only when amount, currency or period differ, with no `startDate` (Goaldy anchors it). Everything else is reported and skipped.
 
-`--reset` runs Goaldy's existing financial-data wipe (`POST /api/data/reset`) before step 1. `--dry-run` runs step 1's resolution read-only, maps everything, and prints the resolution table plus planned counts without writing.
+`--reset` runs Goaldy's existing financial-data wipe (`DELETE /api/data { confirm: "DELETE" }`) before step 1. `--dry-run` runs step 1's resolution read-only, maps everything, and prints the resolution table plus planned counts without writing.
 
 ### 5.4 CLI and config
 
@@ -205,7 +205,7 @@ The natural key includes the description, so any client that rewrites descriptio
 
 ## 8. Goaldy API dependencies
 
-Specified in `goaldy/docs/work/buxfer-etl-api/spec.md`; summarised so this document stands alone:
+Specified in `goaldy-app/docs/work/buxfer-etl-api/spec.md`; summarised so this document stands alone:
 
 1. `POST /api/transactions` accepts `{ items, options }` beside the bare array; items may carry `tags: string[]` (paths) and `transfer: { group }`; `options.onExisting.tags` is `keep` (default) or `replace`; `ids` returns the matched row id for skipped items; the transfer report gains `hinted`.
 2. `PUT /api/accounts/:id/balance` `{ asOfDate, value, method?: auto|opening|adjustment, source? }` dispatching on basis; a bulk form `PUT /api/accounts/balances`.
