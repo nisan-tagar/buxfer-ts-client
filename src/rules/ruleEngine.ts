@@ -5,6 +5,8 @@ import {
   RuleAction,
   RuleFilterField,
 } from "../interface";
+import { parse } from "date-fns";
+import { BUXFER_DATE_FORMAT } from "../client/transactionUtils";
 
 // --- Filter matching ---
 
@@ -24,6 +26,18 @@ function wildcardToRegex(pattern: string): RegExp {
   return new RegExp(`^${regexStr}$`, "i");
 }
 
+// Accepts both "YYYY-MM-DD" and Buxfer's "10 feb 2008" notation, resolved to local midnight
+function parseDate(value: string): number {
+  const isoDate = parse(value.trim(), BUXFER_DATE_FORMAT, new Date());
+  return isNaN(isoDate.getTime()) ? new Date(value).getTime() : isoDate.getTime();
+}
+
+// Negative when the transaction value is below the filter value, NaN when either can't be parsed
+function compareToFilter(tx: BuxferTransaction, filter: RuleFilter): number {
+  const toNumber = filter.field === "date" ? parseDate : parseFloat;
+  return toNumber(getFieldValue(tx, filter.field)) - toNumber(filter.value);
+}
+
 function matchesFilter(tx: BuxferTransaction, filter: RuleFilter): boolean {
   const fieldValue = getFieldValue(tx, filter.field).toLowerCase();
   const filterValue = filter.value.toLowerCase().trim();
@@ -40,13 +54,13 @@ function matchesFilter(tx: BuxferTransaction, filter: RuleFilter): boolean {
     case "matches_wildcard":
       return wildcardToRegex(filter.value).test(getFieldValue(tx, filter.field));
     case "lt":
-      return parseFloat(getFieldValue(tx, filter.field)) < parseFloat(filter.value);
+      return compareToFilter(tx, filter) < 0;
     case "gt":
-      return parseFloat(getFieldValue(tx, filter.field)) > parseFloat(filter.value);
+      return compareToFilter(tx, filter) > 0;
     case "lte":
-      return parseFloat(getFieldValue(tx, filter.field)) <= parseFloat(filter.value);
+      return compareToFilter(tx, filter) <= 0;
     case "gte":
-      return parseFloat(getFieldValue(tx, filter.field)) >= parseFloat(filter.value);
+      return compareToFilter(tx, filter) >= 0;
   }
 }
 
@@ -87,6 +101,31 @@ function applyRule(tx: BuxferTransaction, rule: BuxferRule): BuxferTransaction {
 }
 
 // --- Public API ---
+
+/**
+ * Removes the description-editing actions (`set_description`, `remove_words_from_description`)
+ * from every rule. Rules left with no actions are dropped. Input rules are not mutated.
+ * `stripped` is the number of actions removed.
+ */
+export function stripDescriptionActions(rules: BuxferRule[]): {
+  rules: BuxferRule[];
+  stripped: number;
+} {
+  let stripped = 0;
+  const kept: BuxferRule[] = [];
+
+  for (const rule of rules) {
+    const actions = rule.actions.filter((action) => {
+      const editsDescription =
+        action.type === "set_description" || action.type === "remove_words_from_description";
+      if (editsDescription) stripped++;
+      return !editsDescription;
+    });
+    if (actions.length > 0) kept.push({ ...rule, actions });
+  }
+
+  return { rules: kept, stripped };
+}
 
 /**
  * Applies a list of Buxfer rules to a list of transactions.

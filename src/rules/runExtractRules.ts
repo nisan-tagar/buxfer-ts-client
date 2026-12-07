@@ -2,11 +2,14 @@ import "dotenv/config";
 import fs from "fs";
 import path from "path";
 import stripJsonComments from "strip-json-comments";
-import { scrapeAllRules } from "./scrapeRules";
+import { extractRules } from "../apix/rules";
 
 const CONFIG_FILE = path.resolve(process.cwd(), "config.rules.jsonc");
 
 interface RulesConfig {
+  rules?: {
+    outputFile?: string;
+  };
   scraper?: {
     outputFile?: string;
   };
@@ -20,13 +23,15 @@ function loadConfig(): RulesConfig {
 const config = loadConfig();
 const OUTPUT_FILE = path.resolve(
   process.cwd(),
-  config.scraper?.outputFile ?? ".scrapedrules.json",
+  config.rules?.outputFile ??
+    config.scraper?.outputFile ??
+    ".scrapedrules.json",
 );
 
-scrapeAllRules()
+extractRules()
   .then((rules) => {
     fs.writeFileSync(OUTPUT_FILE, JSON.stringify(rules, null, 2), "utf8");
-    console.log(`Scraped ${rules.length} rules → ${OUTPUT_FILE}`);
+    console.log(`Extracted ${rules.length} rules → ${OUTPUT_FILE}`);
   })
   .catch((err: Error) => {
     console.error(err.message);
