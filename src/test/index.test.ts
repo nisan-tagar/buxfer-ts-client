@@ -17,4 +17,17 @@ describe("package entry point", () => {
     expect(typeof entryPoint.extractRules).toBe("function");
     expect(entryPoint.scrapeAllRules).toBe(entryPoint.extractRules);
   });
+
+  it("exports the extract API", () => {
+    const entryPoint = buxferTsClient as Record<string, any>;
+    for (const n of [
+      "extractSnapshot",
+      "writeSnapshot",
+      "readSnapshot",
+      "resolveSnapshotDir",
+      "extractRules",
+    ]) {
+      expect(typeof entryPoint[n]).toBe("function");
+    }
+  });
 });

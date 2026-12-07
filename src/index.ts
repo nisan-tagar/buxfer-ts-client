@@ -5,6 +5,8 @@ export {
   AddTransactionsResponse,
   BuxferAccount,
   BuxferRule,
+  BuxferTag,
+  BuxferBudget,
   RuleFilter,
   RuleAction,
   RuleFilterField,
@@ -18,3 +20,17 @@ export { extractRules } from "./apix/rules";
 /** @deprecated Use extractRules. */
 export const scrapeAllRules = extractRules;
 export { applyRules } from "./rules/ruleEngine";
+export { extractSnapshot, productionDeps } from "./etl/extract";
+export type { ExtractDeps, ExtractOptions } from "./etl/extract";
+export {
+  writeSnapshot,
+  readSnapshot,
+  resolveSnapshotDir,
+  snapshotDirName,
+} from "./etl/snapshot";
+export type {
+  Snapshot,
+  SnapshotAccount,
+  SnapshotManifest,
+} from "./etl/snapshot";
+export type { BuxferAccountDetails } from "./apix/accounts";
