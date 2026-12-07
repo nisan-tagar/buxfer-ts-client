@@ -3,7 +3,7 @@
 [![License](http://img.shields.io/:license-MIT-blue.svg)](https://github.com/nissant/buxfer-ts-client/blob/main/LICENSE)
 [![NPM](buxfer-ts-client)](https://nodei.co/npm/buxfer-ts-client/)
 
-buxfer-ts-client is an easy-to-use TypeScript client library for the [Buxfer API](https://www.buxfer.com/help/api), with a built-in rule engine that scrapes your Buxfer rules and applies them to transactions in bulk.
+buxfer-ts-client is an easy-to-use TypeScript client library for the [Buxfer API](https://www.buxfer.com/help/api), with a built-in rule engine that extracts your Buxfer rules and applies them to transactions in bulk.
 
 ---
 
@@ -11,8 +11,8 @@ buxfer-ts-client is an easy-to-use TypeScript client library for the [Buxfer API
 
 - Full Buxfer REST API support
 - Automatic transaction deduplication when adding transactions
-- **Rule engine** — scrape your Buxfer rules and apply them to transactions programmatically
-- **Rule scraper** — exports all your Buxfer rules to a local JSON file via web scraping
+- **Rule engine** — extract your Buxfer rules and apply them to transactions programmatically
+- **Rule extraction** — exports all your Buxfer rules to a local JSON file through Buxfer's internal JSON API
 - Integrated with [moneyman](https://github.com/daniel-hauser/moneyman)
 - Tested on Windows 11 (WSL2)
 
@@ -35,7 +35,7 @@ BUXFER_EMAIL=your@email.com
 BUXFER_PASSWORD=your_password
 ```
 
-These credentials are used both by the API client and the rule scraper to authenticate with Buxfer.
+These credentials are used both by the API client and the rules extraction to authenticate with Buxfer.
 
 ## 3. Configure the rule engine
 
@@ -47,7 +47,7 @@ Create a `config.rules.jsonc` file in the project root (it is gitignored). A ful
         // Number of days back from today to fetch and process transactions (default: 20)
         "daysBack": 20,
 
-        // Path to the scraped rules file (relative to project root)
+        // Path to the extracted rules file (relative to project root)
         "rulesFile": ".scrapedrules.json",
 
         // Optional: additional query filters passed to getTransactions.
@@ -57,8 +57,8 @@ Create a `config.rules.jsonc` file in the project root (it is gitignored). A ful
             "tagName": "added-by-moneyman-etl"
         }
     },
-    "scraper": {
-        // Output path for the scraped rules JSON file (relative to project root)
+    "rules": {
+        // Output path for the extracted rules JSON file (relative to project root)
         "outputFile": ".scrapedrules.json"
     }
 }
@@ -82,15 +82,17 @@ These map directly to [Buxfer GET /transactions](https://www.buxfer.com/help/api
 
 The rule engine applies your Buxfer rules to transactions fetched from the API and commits the changes back via `transaction_edit`.
 
-## Scrape your rules
+The old key `scraper.outputFile` is still read.
 
-Exports all rules from your Buxfer account to `.scrapedrules.json` (or the path configured in `scraper.outputFile`):
+## Extract your rules
+
+Exports all rules from your Buxfer account to `.scrapedrules.json` (or the path configured in `rules.outputFile`):
 
 ```bash
-npm run scrape:rules
+npm run extract:rules
 ```
 
-This logs in to the Buxfer web UI using your `.env` credentials and scrapes all rule pages.
+This logs in to Buxfer's internal API using your `.env` credentials and reads all your rules.
 
 ## Run the rule engine
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`buxfer-ts-client` is an npm library wrapping the [Buxfer REST API](https://www.buxfer.com/help/api), plus two CLI scripts that scrape the user's Buxfer rules from the web UI and apply them to transactions. Its main consumer is [moneyman](https://github.com/daniel-hauser/moneyman), which calls `addTransactions` with bank-scraped transactions.
+`buxfer-ts-client` is an npm library wrapping the [Buxfer REST API](https://www.buxfer.com/help/api), plus two CLI scripts that pull the user's Buxfer rules through its internal API and apply them to transactions. Its main consumer is [moneyman](https://github.com/daniel-hauser/moneyman), which calls `addTransactions` with bank transactions.
 
 ## Commands
 
@@ -13,8 +13,8 @@ npm run build          # tsc → lib/ (CommonJS + .d.ts)
 npm run lint           # prettier --check . (the only linter; no ESLint)
 npm run lint:fix       # prettier --write .
 npm test               # jest, all *.test.ts — see the live-API caveat below
-npm run scrape:rules   # scrape Buxfer rules → .scrapedrules.json
-npm run run:rules      # apply scraped rules to recent transactions (edits live data)
+npm run extract:rules  # pull Buxfer rules through the internal API → .scrapedrules.json
+npm run run:rules      # apply extracted rules to recent transactions (edits live data)
 ```
 
 Single test file / single test:
@@ -29,13 +29,11 @@ npx jest -t "should create same hash for same transaction"
 - `transactionUtils.test.ts`, `ruleEngine.test.ts` and `index.test.ts` are offline and are the safe suites to run by default.
 - `src/test/buxferApiClient.test.ts` is an integration suite against the **real Buxfer API**: it adds and deletes a transaction in a real account. It needs `src/test/.env.test` (gitignored, not present by default) with `TEST_USERNAME`, `TEST_PASSWORD`, `TEST_ACCOUNT_ID`. Without it, `npm test` fails on that suite.
 - `transactionUtils.test.ts` uses `describe.only` and has one `it.skip` test whose fixtures (`mockAddedTrx.json`, `mockDbTrx.json`) are empty arrays.
-- jest can't load jsdom (its dependencies are ESM-only), so a test that imports `src/index.ts` or `scrapeRules.ts` must mock it, as `index.test.ts` does.
 
 ### Script caveats
 
-- `scrape:rules` and `run:rules` read `BUXFER_EMAIL` / `BUXFER_PASSWORD` from `.env` and require `config.rules.jsonc` in the project root (gitignored; schema documented in README.md). Both resolve paths from `process.cwd()`.
+- `extract:rules` and `run:rules` read `BUXFER_EMAIL` / `BUXFER_PASSWORD` from `.env` and require `config.rules.jsonc` in the project root (gitignored; schema documented in README.md). Both resolve paths from `process.cwd()`.
 - `strip-json-comments` must stay on 3.x: later majors are ESM-only and the build emits CommonJS.
-- `jsdom` is a runtime dependency, not a dev one — `index.ts` re-exports the scraper, so every consumer loads it.
 - `npm run lint` currently reports pre-existing formatting issues in several files (the rule-engine sources and `buxferApiClient.ts` among them), so avoid `lint:fix` on the whole tree unless a reformat is intended — it will produce an unrelated diff.
 
 ## Architecture
@@ -65,10 +63,10 @@ Dedup rules worth knowing before changing them:
 
 Two independent halves joined by a JSON file of `BuxferRule[]`:
 
-- **Scraper** (`scrapeRules.ts`, run by `runScrapeRules.ts`): Buxfer has no rules API, so this logs in through the *web* form (separate from the API token — cookie-based, success detected by a redirect to `/dashboard`) and parses the `/rules` HTML pages with jsdom, 10 rules per page. `FILTER_LABEL_MAP` and `ACTION_LABEL_MAP` translate the UI's label text into the typed `RuleFilter` / `RuleAction` values; labels missing from these maps are silently dropped, and the selectors are tied to Buxfer's current markup.
+- **Internal API client** (`src/apix/`): Buxfer has no rules API or account-type field in its public API, so `src/apix/session.ts` logs in to the JSON backend of Buxfer's web UI (`POST /apix/session`) and `src/apix/rules.ts` / `src/apix/accounts.ts` read `GET /apix/rules` and `GET /apix/accounts`, mapping them onto the shared types with lookup tables (`FILTER_MAP`, `ACTION_MAP`); anything the tables don't know is kept raw under `BuxferRule.unmapped`.
 - **Engine** (`ruleEngine.ts`, run by `runRuleEngine.ts`): `applyRules` is a pure function — filters are ANDed within a rule, every matching rule is applied in order, and only transactions touched by at least one rule are returned. `lt`/`gt`/`lte`/`gte` compare dates as dates and everything else as numbers; `equals` is always a string comparison. The runner fetches the last `daysBack` days of transactions (again capped at 100), applies the rules, and pushes the results through `editTransactionBulks`.
 
-Adding a filter operator or action type means touching three places: the union types in `interface.ts`, the label map in `scrapeRules.ts`, and the `switch` in `ruleEngine.ts` (the switches are exhaustive over the unions, so `tsc` flags a missing case).
+Adding a filter operator or action type means touching three places: the union types in `interface.ts`, the lookup tables in `src/apix/rules.ts`, and the `switch` in `ruleEngine.ts` (the switches are exhaustive over the unions, so `tsc` flags a missing case).
 
 ## Conventions
 

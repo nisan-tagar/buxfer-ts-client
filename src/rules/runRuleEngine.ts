@@ -16,6 +16,9 @@ interface EngineConfig {
     rulesFile?: string;
     queryParameters?: Record<string, string>;
   };
+  rules?: {
+    outputFile?: string;
+  };
   scraper?: {
     outputFile?: string;
   };
@@ -38,7 +41,10 @@ async function main() {
   // Load rules from the scraped rules file
   const rulesFile = path.resolve(
     process.cwd(),
-    engineCfg.rulesFile ?? config.scraper?.outputFile ?? ".scrapedrules.json",
+    engineCfg.rulesFile ??
+      config.rules?.outputFile ??
+      config.scraper?.outputFile ??
+      ".scrapedrules.json",
   );
   const rules: BuxferRule[] = JSON.parse(fs.readFileSync(rulesFile, "utf8"));
   console.log(`Loaded ${rules.length} rules from ${rulesFile}`);
