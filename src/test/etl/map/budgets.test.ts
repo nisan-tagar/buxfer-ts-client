@@ -66,6 +66,22 @@ describe("mapBudgets with the snapshot fixture", () => {
   });
 });
 
+describe("mapBudgets input normalisation", () => {
+  it.each([
+    [["Living / Food / Groceries"]],
+    [["Living/Food/Groceries"]],
+    [[" LIVING / food / Groceries "]],
+  ])("normalises the caller's leaf set %p", (raw) => {
+    const r = mapBudgets(budgets, paths, goaldyTags, new Set(raw), "EUR");
+    expect(r.set).toContainEqual({
+      tagId: "g2003",
+      amount: 1500,
+      currency: "EUR",
+      period: "monthly",
+    });
+  });
+});
+
 describe("mapBudgets reasons", () => {
   it("reports several tags when more than one name is given", () => {
     const r = run([budget({ tags: "Groceries, Dining" })]);
@@ -137,6 +153,17 @@ describe("mapBudgets reasons", () => {
     expect(r.skipped).toEqual([]);
     expect(r.set[0].period).toBe(expected);
   });
+
+  it.each([["constructor"], ["toString"], ["__proto__"]])(
+    "reports unsupported period for inherited key %p",
+    (period) => {
+      const r = run([budget({ period })]);
+      expect(r.skipped).toEqual([
+        { buxferId: "1", reason: `unsupported period ${period}` },
+      ]);
+      expect(r.set).toEqual([]);
+    },
+  );
 
   it("uses Number(limit) and the default currency", () => {
     const r = run([budget({ limit: "2500.50" })], "GBP");

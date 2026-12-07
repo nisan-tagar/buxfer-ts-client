@@ -9,19 +9,19 @@ export type BudgetPeriod =
   | "quarterly"
   | "annually";
 
-const PERIODS: Record<string, BudgetPeriod> = {
-  "1 month": "monthly",
-  monthly: "monthly",
-  "1 week": "weekly",
-  weekly: "weekly",
-  "2 weeks": "biweekly",
-  biweekly: "biweekly",
-  "3 months": "quarterly",
-  quarterly: "quarterly",
-  "1 year": "annually",
-  annually: "annually",
-  yearly: "annually",
-};
+const PERIODS = new Map<string, BudgetPeriod>([
+  ["1 month", "monthly"],
+  ["monthly", "monthly"],
+  ["1 week", "weekly"],
+  ["weekly", "weekly"],
+  ["2 weeks", "biweekly"],
+  ["biweekly", "biweekly"],
+  ["3 months", "quarterly"],
+  ["quarterly", "quarterly"],
+  ["1 year", "annually"],
+  ["annually", "annually"],
+  ["yearly", "annually"],
+]);
 
 export interface MappedBudget {
   tagId: string;
@@ -47,6 +47,7 @@ export function mapBudgets(
   goaldyLeafPaths: Set<string>,
   defaultCurrency: string,
 ): { set: MappedBudget[]; skipped: SkippedBudget[] } {
+  const leaves = new Set([...goaldyLeafPaths].map(normalizeTagPath));
   const idByPath = new Map(
     goaldyTags.map((g) => [normalizeTagPath(g.path), g.id]),
   );
@@ -76,7 +77,7 @@ export function mapBudgets(
     }
 
     const path = normalizeTagPath(found[0]);
-    if (!goaldyLeafPaths.has(path)) {
+    if (!leaves.has(path)) {
       skip("not a leaf");
       continue;
     }
@@ -92,7 +93,7 @@ export function mapBudgets(
       continue;
     }
 
-    const period = PERIODS[budget.period.trim().toLowerCase()];
+    const period = PERIODS.get(budget.period.trim().toLowerCase());
     if (period === undefined) {
       skip(`unsupported period ${budget.period}`);
       continue;
