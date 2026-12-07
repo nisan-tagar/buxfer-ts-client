@@ -77,7 +77,7 @@
   it("deleteFinancialData sends { confirm: 'DELETE' }", …)
   ```
 - [ ] **Step 2: Run to verify failure** — `npx jest src/test/etl/goaldyClient.test.ts` — Expected: FAIL, module not found
-- [ ] **Step 3: Generate the types once** against a demo Goaldy: in `/home/tnisan/projects/goaldy-app`, `pnpm demo:seed` then `GOALDY_LOCAL_DB_PATH=./data/demo/goaldy.db PORT=3100 pnpm dev` (background), `npm run goaldy:types -- http://localhost:3100`, stop the server. Commit the generated file.
+- [ ] **Step 3: Generate the types once** against a demo Goaldy: in `../goaldy-app`, `pnpm demo:seed` then `GOALDY_LOCAL_DB_PATH=./data/demo/goaldy.db PORT=3100 pnpm dev` (background), `npm run goaldy:types -- http://localhost:3100`, stop the server. Commit the generated file.
 - [ ] **Step 4: Implement `api.ts`, `client.ts`**; `npm run build`
 - [ ] **Step 5: Run to verify pass** → **Step 6: Commit** — `feat(etl): typed Goaldy client generated from the target's OpenAPI document`
 
