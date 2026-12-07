@@ -125,9 +125,29 @@ export type _IngestItemCheck = IngestItem extends Schemas["IngestItem"]
 export type _IngestResultCheck = Schemas["BatchResult"] extends IngestResult
   ? true
   : never;
-export type _BalanceResultCheck = Schemas["BalanceObservationResult"] extends
-  | (BalanceResult & { accountId: string })
-  | never
+export type _BalanceResultCheck =
+  Schemas["BalanceObservationResult"] extends BalanceResult & {
+    accountId: string;
+  }
+    ? true
+    : never;
+// Key-level checks: every optional key we send must still exist in the schema
+// (a plain `extends` tolerates extra properties, so a rename would slip by).
+export type _IngestItemKeysCheck =
+  keyof IngestItem extends keyof Schemas["IngestItem"] ? true : never;
+export type _BalanceObsKeysCheck =
+  | "asOfDate"
+  | "value"
+  | "method"
+  | "source" extends keyof Schemas["BalanceObservation"]
+  ? true
+  : never;
+// What getBudget reads from the generation.
+export type _TagBudgetCheck = Schemas["TagBudget"] extends {
+  amount: number;
+  currency: string;
+  period: string;
+}
   ? true
   : never;
 export type _AccountCheck = Schemas["Account"] extends GoaldyAccount
@@ -143,5 +163,8 @@ const _checks: [
   _BalanceResultCheck,
   _AccountCheck,
   _TagCheck,
-] = [true, true, true, true, true];
+  _IngestItemKeysCheck,
+  _BalanceObsKeysCheck,
+  _TagBudgetCheck,
+] = [true, true, true, true, true, true, true, true];
 void _checks;
