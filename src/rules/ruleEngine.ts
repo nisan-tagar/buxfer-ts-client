@@ -103,6 +103,31 @@ function applyRule(tx: BuxferTransaction, rule: BuxferRule): BuxferTransaction {
 // --- Public API ---
 
 /**
+ * Removes the description-editing actions (`set_description`, `remove_words_from_description`)
+ * from every rule. Rules left with no actions are dropped. Input rules are not mutated.
+ * `stripped` is the number of actions removed.
+ */
+export function stripDescriptionActions(rules: BuxferRule[]): {
+  rules: BuxferRule[];
+  stripped: number;
+} {
+  let stripped = 0;
+  const kept: BuxferRule[] = [];
+
+  for (const rule of rules) {
+    const actions = rule.actions.filter((action) => {
+      const editsDescription =
+        action.type === "set_description" || action.type === "remove_words_from_description";
+      if (editsDescription) stripped++;
+      return !editsDescription;
+    });
+    if (actions.length > 0) kept.push({ ...rule, actions });
+  }
+
+  return { rules: kept, stripped };
+}
+
+/**
  * Applies a list of Buxfer rules to a list of transactions.
  * All filters on a rule must match (AND logic) for the rule to apply.
  * Multiple matching rules are applied in order.

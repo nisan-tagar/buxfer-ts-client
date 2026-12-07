@@ -118,6 +118,7 @@ Edit complete — successful batches: 1, failed: 0
 - All filters on a rule must match (AND logic)
 - Multiple rules can match one transaction — all are applied in order
 - Only transactions matched by at least one rule are edited
+- `set_description` and `remove_words_from_description` actions are skipped by default, because a description is part of a transaction's identity downstream; pass `npm run run:rules -- --allow-description-actions` to apply them.
 
 ### Supported filter fields and operators
 

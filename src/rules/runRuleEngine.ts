@@ -5,7 +5,7 @@ import { format, subDays } from "date-fns";
 import stripJsonComments from "strip-json-comments";
 import { BuxferApiClient } from "../client/buxferApiClient";
 import { BuxferRule, GetTransactionsQueryParameters } from "../interface";
-import { applyRules } from "./ruleEngine";
+import { applyRules, stripDescriptionActions } from "./ruleEngine";
 
 const CONFIG_FILE = path.resolve(process.cwd(), "config.rules.jsonc");
 const BUXFER_DATE_FORMAT = "yyyy-MM-dd";
@@ -46,8 +46,20 @@ async function main() {
       config.scraper?.outputFile ??
       ".scrapedrules.json",
   );
-  const rules: BuxferRule[] = JSON.parse(fs.readFileSync(rulesFile, "utf8"));
+  let rules: BuxferRule[] = JSON.parse(fs.readFileSync(rulesFile, "utf8"));
   console.log(`Loaded ${rules.length} rules from ${rulesFile}`);
+
+  // Description edits are skipped unless explicitly allowed
+  const allowDescriptionActions = process.argv.includes("--allow-description-actions");
+  if (!allowDescriptionActions) {
+    const stripped = stripDescriptionActions(rules);
+    rules = stripped.rules;
+    if (stripped.stripped > 0) {
+      console.log(
+        `Skipped ${stripped.stripped} description-editing action(s); pass --allow-description-actions to apply them`,
+      );
+    }
+  }
 
   // Build query parameters
   const queryParams = new GetTransactionsQueryParameters();

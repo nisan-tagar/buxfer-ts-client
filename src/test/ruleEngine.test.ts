@@ -1,5 +1,5 @@
 import { BuxferRule, BuxferTransaction, RuleFilter } from "../interface";
-import { applyRules } from "../rules/ruleEngine";
+import { applyRules, stripDescriptionActions } from "../rules/ruleEngine";
 
 const TAG = "matched";
 
@@ -92,5 +92,29 @@ describe("ruleEngine", () => {
         expect(matched).toBe(expected);
       },
     );
+  });
+
+  describe("stripDescriptionActions", () => {
+    it("strips the two description-editing actions and drops rules left empty", () => {
+      const { rules, stripped } = stripDescriptionActions([
+        {
+          id: "1",
+          filters: [],
+          actions: [
+            { type: "add_tags", value: "a" },
+            { type: "set_description", value: "x" },
+          ],
+        },
+        {
+          id: "2",
+          filters: [],
+          actions: [{ type: "remove_words_from_description", value: "y" }],
+        },
+      ]);
+      expect(rules).toEqual([
+        { id: "1", filters: [], actions: [{ type: "add_tags", value: "a" }] },
+      ]);
+      expect(stripped).toBe(2);
+    });
   });
 });
