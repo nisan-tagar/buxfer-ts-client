@@ -6,7 +6,12 @@ import { extractSnapshot, productionDeps } from "./extract";
 import { writeSnapshot } from "./snapshot";
 
 async function main(): Promise<void> {
-  const { from, out } = parseArgs(process.argv.slice(2));
+  const args = parseArgs(process.argv.slice(2));
+  // load/run are wired in a later task.
+  if (args.command !== "extract") {
+    throw new UsageError(`${args.command} is not wired yet`);
+  }
+  const { from, out } = args;
 
   const { BUXFER_EMAIL, BUXFER_PASSWORD } = process.env;
   if (!BUXFER_EMAIL || !BUXFER_PASSWORD) {

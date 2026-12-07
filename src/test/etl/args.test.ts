@@ -21,7 +21,7 @@ describe("parseArgs", () => {
   );
 
   it("refuses an unknown command", () =>
-    expect(() => parseArgs(["load"])).toThrow(UsageError));
+    expect(() => parseArgs(["bogus"])).toThrow(UsageError));
 
   it("refuses a missing command", () =>
     expect(() => parseArgs([])).toThrow(UsageError));
@@ -33,4 +33,73 @@ describe("parseArgs", () => {
 
   it("refuses a flag with no value", () =>
     expect(() => parseArgs(["extract", "--out"])).toThrow(UsageError));
+
+  it("parses load with every flag", () =>
+    expect(
+      parseArgs([
+        "load",
+        "--snapshot",
+        "latest",
+        "--tags",
+        "keep",
+        "--dry-run",
+        "--reset",
+        "--skip",
+        "budgets",
+        "--skip",
+        "balances",
+      ]),
+    ).toEqual({
+      command: "load",
+      snapshot: "latest",
+      tags: "keep",
+      dryRun: true,
+      reset: true,
+      skip: new Set(["budgets", "balances"]),
+      out: "snapshots",
+    }));
+
+  it("defaults load flags", () =>
+    expect(parseArgs(["load", "--snapshot", "d"])).toEqual({
+      command: "load",
+      snapshot: "d",
+      dryRun: false,
+      reset: false,
+      skip: new Set(),
+      out: "snapshots",
+    }));
+
+  it("requires --snapshot for load", () => {
+    expect(() => parseArgs(["load"])).toThrow(UsageError);
+    expect(() => parseArgs(["load"])).toThrow(
+      "--snapshot is required for load",
+    );
+  });
+
+  it("refuses a bad --tags", () =>
+    expect(() =>
+      parseArgs(["load", "--snapshot", "x", "--tags", "bogus"]),
+    ).toThrow(UsageError));
+
+  it("refuses a bad --skip", () =>
+    expect(() =>
+      parseArgs(["load", "--snapshot", "x", "--skip", "bogus"]),
+    ).toThrow(UsageError));
+
+  it("parses run", () =>
+    expect(parseArgs(["run", "--from", "2024-01-01", "--dry-run"])).toEqual({
+      command: "run",
+      from: "2024-01-01",
+      dryRun: true,
+      reset: false,
+      skip: new Set(),
+      out: "snapshots",
+    }));
+
+  it("refuses --snapshot on run and --from on load", () => {
+    expect(() => parseArgs(["run", "--snapshot", "x"])).toThrow(UsageError);
+    expect(() =>
+      parseArgs(["load", "--snapshot", "x", "--from", "2024-01-01"]),
+    ).toThrow(UsageError);
+  });
 });
