@@ -84,6 +84,6 @@ Adding a filter operator or action type means touching three places: the union t
 ## Conventions
 
 - Strict TypeScript with `noUnusedLocals` / `noUnusedParameters` / `noImplicitReturns` — unused imports and variables fail the build.
-- `tsconfig.json` has no `include`, and `exclude: ["scripts"]`, so `tsc` compiles everything under `src/` (tests included) into `lib/` and skips the fixture runner in `scripts/`.
+- `tsconfig.json` has no `include`, and `exclude: ["scripts", "lib"]` (listing `lib` is required: an explicit `exclude` replaces tsc's default exclusion of the outDir, and without it a second `npm run build` fails with TS5055 "would overwrite input file"), so `tsc` compiles everything under `src/` (tests included) into `lib/` and skips the fixture runner in `scripts/`.
 - Naming: modules are named by the entity they extract and the API they use (`client/` = public API, `apix/` = internal API); nothing is called a scraper.
 - Dates are `yyyy-MM-dd` strings throughout (`BUXFER_DATE_FORMAT`).
