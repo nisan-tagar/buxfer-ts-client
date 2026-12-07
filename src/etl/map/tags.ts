@@ -1,4 +1,4 @@
-import { BuxferTag } from "../../interface";
+import { SnapshotTag } from "../snapshot";
 import { GoaldyTag } from "../goaldy/api";
 
 const SEP = " / ";
@@ -17,16 +17,16 @@ export function normalizeTagPath(path: string): string {
     .join(SEP);
 }
 
-const isRoot = (parentId: unknown, byId: Map<string, BuxferTag>): boolean =>
+const isRoot = (parentId: unknown, byId: Map<string, SnapshotTag>): boolean =>
   parentId === null ||
   parentId === undefined ||
   String(parentId) === "-1" ||
   !byId.has(String(parentId));
 
 /** Tags grouped by parent id (roots under `null`), in input order. */
-function childrenOf(tags: BuxferTag[]): Map<string | null, BuxferTag[]> {
+function childrenOf(tags: SnapshotTag[]): Map<string | null, SnapshotTag[]> {
   const byId = new Map(tags.map((t) => [String(t.id), t]));
-  const children = new Map<string | null, BuxferTag[]>();
+  const children = new Map<string | null, SnapshotTag[]>();
   for (const t of tags) {
     const key = isRoot(t.parentId, byId) ? null : String(t.parentId);
     const list = children.get(key) ?? [];
@@ -38,8 +38,8 @@ function childrenOf(tags: BuxferTag[]): Map<string | null, BuxferTag[]> {
 
 /** Depth-first walk in tree order, with each tag's path; guards against cycles. */
 function walk(
-  tags: BuxferTag[],
-  visit: (tag: BuxferTag, path: string, parentPath: string | null) => void,
+  tags: SnapshotTag[],
+  visit: (tag: SnapshotTag, path: string, parentPath: string | null) => void,
 ): void {
   const children = childrenOf(tags);
   const seen = new Set<string>();
@@ -48,7 +48,8 @@ function walk(
       const id = String(t.id);
       if (seen.has(id)) continue;
       seen.add(id);
-      const path = parentPath === null ? t.name : parentPath + SEP + t.name;
+      const leaf = t.relativeName ?? t.name;
+      const path = parentPath === null ? leaf : parentPath + SEP + leaf;
       visit(t, path, parentPath);
       go(id, path);
     }
@@ -56,7 +57,7 @@ function walk(
   go(null, null);
 }
 
-export function tagPaths(tags: BuxferTag[]): TagPaths {
+export function tagPaths(tags: SnapshotTag[]): TagPaths {
   const byId = new Map<string, string>();
   const byName = new Map<string, string[]>();
   walk(tags, (t, path) => {
@@ -86,14 +87,14 @@ export function pathsForTagNames(
 }
 
 export function planTagTree(
-  buxfer: BuxferTag[],
+  buxfer: SnapshotTag[],
   goaldy: GoaldyTag[],
 ): { name: string; parentPath: string | null }[] {
   const have = new Set(goaldy.map((g) => normalizeTagPath(g.path)));
   const plan: { name: string; parentPath: string | null }[] = [];
   walk(buxfer, (t, path, parentPath) => {
     if (!have.has(normalizeTagPath(path))) {
-      plan.push({ name: t.name, parentPath });
+      plan.push({ name: t.relativeName ?? t.name, parentPath });
     }
   });
   return plan;

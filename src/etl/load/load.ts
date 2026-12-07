@@ -67,7 +67,9 @@ export async function loadSnapshot(
     goaldyAccounts,
     config.accounts,
   );
-  const nameOf = new Map(snapshot.accounts.map((a) => [a.id, a.name ?? a.id]));
+  const nameOf = new Map(
+    snapshot.accounts.map((a) => [String(a.id), a.name ?? String(a.id)]),
+  );
   let accountMap: Map<string, string>;
   let accountsReport: LoadReport["accounts"];
   const goaldyTypeOf = new Map<string, string>();
@@ -248,7 +250,7 @@ export async function loadSnapshot(
     const currency = snapshot.manifest.defaultCurrency;
     if (currency === null) {
       budgets.skipped = (snapshot.budgets ?? []).map((b) => ({
-        buxferId: b.id,
+        buxferId: String(b.id),
         reason: "no default currency",
       }));
     } else {

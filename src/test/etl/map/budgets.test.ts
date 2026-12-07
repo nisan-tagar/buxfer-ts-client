@@ -3,10 +3,11 @@ import { join } from "path";
 import { mapBudgets } from "../../../etl/map/budgets";
 import { normalizeTagPath, tagPaths } from "../../../etl/map/tags";
 import { GoaldyTag } from "../../../etl/goaldy/api";
-import { BuxferBudget, BuxferTag } from "../../../interface";
+import { BuxferBudget } from "../../../interface";
+import { SnapshotTag } from "../../../etl/snapshot";
 
 const dir = join(__dirname, "../../fixtures/snapshot");
-const tags: BuxferTag[] = JSON.parse(
+const tags: SnapshotTag[] = JSON.parse(
   readFileSync(join(dir, "tags.json"), "utf8"),
 );
 const budgets: BuxferBudget[] = JSON.parse(
@@ -19,8 +20,8 @@ const paths = tagPaths(tags);
 const goaldyTags: GoaldyTag[] = tags.map((t) => ({
   id: `g${t.id}`,
   parentId: null,
-  name: t.name,
-  path: paths.byId.get(t.id)!,
+  name: t.relativeName!,
+  path: paths.byId.get(String(t.id))!,
 }));
 
 // Leaf = a tag that no other tag names as its parent.
@@ -28,23 +29,38 @@ const parentIds = new Set(tags.map((t) => t.parentId));
 const leafPaths = new Set(
   tags
     .filter((t) => !parentIds.has(t.id))
-    .map((t) => normalizeTagPath(paths.byId.get(t.id)!)),
+    .map((t) => normalizeTagPath(paths.byId.get(String(t.id))!)),
 );
 
 const budget = (overrides: Partial<BuxferBudget> = {}): BuxferBudget => ({
-  id: "1",
+  id: 1,
+  budgetId: 1,
   name: "B",
-  limit: "100",
-  remaining: 0,
-  period: "1 month",
-  currentPeriod: "Dec 2026",
-  tags: "Groceries",
-  keywords: [],
+  tagId: 2003,
+  tag: {
+    id: 2003,
+    name: "Living / Food / Groceries",
+    relativeName: "Groceries",
+    parentId: 2002,
+  },
+  limit: 100,
+  spent: 0,
+  balance: 100,
+  periodSize: 1,
+  periodUnit: "month",
+  period: "Dec",
+  startDate: "2026-01-01",
+  stopDate: null,
+  type: 1,
+  editMode: 0,
+  isRolledOver: 0,
+  eventId: null,
   ...overrides,
 });
 
+const TODAY = "2026-12-07";
 const run = (list: BuxferBudget[], currency = "EUR") =>
-  mapBudgets(list, paths, goaldyTags, leafPaths, currency);
+  mapBudgets(list, paths, goaldyTags, leafPaths, currency, TODAY);
 
 describe("mapBudgets with the snapshot fixture", () => {
   it("maps the leaf-tag budget onto its Goaldy tag", () => {
@@ -59,10 +75,19 @@ describe("mapBudgets with the snapshot fixture", () => {
 
   it("skips the parent-tag budget as not a leaf", () => {
     const result = run(budgets);
-    expect(result.skipped).toEqual([
-      { buxferId: "3002", reason: "not a leaf" },
-    ]);
+    expect(result.skipped).toContainEqual({
+      buxferId: "3002",
+      reason: "not a leaf",
+    });
     expect(result.set).toHaveLength(1);
+  });
+
+  it("skips the two-month and the type-2 budgets", () => {
+    expect(run(budgets).skipped).toEqual([
+      { buxferId: "3002", reason: "not a leaf" },
+      { buxferId: "3003", reason: "unsupported period 2 month" },
+      { buxferId: "3004", reason: "unsupported budget type 2" },
+    ]);
   });
 });
 
@@ -72,7 +97,14 @@ describe("mapBudgets input normalisation", () => {
     [["Living/Food/Groceries"]],
     [[" LIVING / food / Groceries "]],
   ])("normalises the caller's leaf set %p", (raw) => {
-    const r = mapBudgets(budgets, paths, goaldyTags, new Set(raw), "EUR");
+    const r = mapBudgets(
+      budgets,
+      paths,
+      goaldyTags,
+      new Set(raw),
+      "EUR",
+      TODAY,
+    );
     expect(r.set).toContainEqual({
       tagId: "g2003",
       amount: 1500,
@@ -83,41 +115,26 @@ describe("mapBudgets input normalisation", () => {
 });
 
 describe("mapBudgets reasons", () => {
-  it("reports several tags when more than one name is given", () => {
-    const r = run([budget({ tags: "Groceries, Dining" })]);
-    expect(r.skipped).toEqual([{ buxferId: "1", reason: "several tags" }]);
+  it("reports unknown tag when tagId is not in the tag tree", () => {
+    const r = run([budget({ tagId: 9999 })]);
+    expect(r.skipped).toEqual([{ buxferId: "1", reason: "unknown tag" }]);
   });
 
-  it("drops empty segments so a trailing comma is still one tag", () => {
-    const r = run([budget({ tags: "Groceries," })]);
-    expect(r.set).toHaveLength(1);
-    expect(r.skipped).toEqual([]);
-  });
-
-  it.each([[""], [" , "], ["Nope"]])(
-    "reports unknown tag for tags %p",
-    (tagsText) => {
-      const r = run([budget({ tags: tagsText })]);
-      expect(r.skipped).toEqual([{ buxferId: "1", reason: "unknown tag" }]);
-    },
-  );
-
-  it("reports ambiguous tag when the name has several paths", () => {
-    const r = run([budget({ tags: "Fees" })]);
-    expect(r.skipped).toEqual([{ buxferId: "1", reason: "ambiguous tag" }]);
+  it("resolves the tag by numeric tagId", () => {
+    expect(run([budget({ tagId: 2003 })]).set).toHaveLength(1);
   });
 
   it("reports not a leaf for a parent tag", () => {
-    const r = run([budget({ tags: "Leisure" })]);
+    const r = run([budget({ tagId: 2012 })]);
     expect(r.skipped).toEqual([{ buxferId: "1", reason: "not a leaf" }]);
   });
 
   it("reports unknown tag when the leaf has no Goaldy tag", () => {
-    const r = mapBudgets([budget()], paths, [], leafPaths, "EUR");
+    const r = mapBudgets([budget()], paths, [], leafPaths, "EUR", TODAY);
     expect(r.skipped).toEqual([{ buxferId: "1", reason: "unknown tag" }]);
   });
 
-  it.each([["abc"], ["0"], ["-5"], [""], ["Infinity"]])(
+  it.each([[NaN], [0], [-5], [Infinity]])(
     "reports invalid limit for limit %p",
     (limit) => {
       const r = run([budget({ limit })]);
@@ -127,46 +144,63 @@ describe("mapBudgets reasons", () => {
     },
   );
 
-  it("reports unsupported period with the original text", () => {
-    const r = run([budget({ period: "2 days" })]);
+  it("reports unsupported period with size and unit", () => {
+    const r = run([budget({ periodSize: 2, periodUnit: "month" })]);
     expect(r.skipped).toEqual([
-      { buxferId: "1", reason: "unsupported period 2 days" },
+      { buxferId: "1", reason: "unsupported period 2 month" },
     ]);
   });
 
   it.each([
-    ["1 month", "monthly"],
-    ["monthly", "monthly"],
-    ["MONTHLY", "monthly"],
-    ["  1 Month ", "monthly"],
-    ["1 week", "weekly"],
-    ["weekly", "weekly"],
-    ["2 weeks", "biweekly"],
-    ["biweekly", "biweekly"],
-    ["3 months", "quarterly"],
-    ["quarterly", "quarterly"],
-    ["1 year", "annually"],
-    ["annually", "annually"],
-    ["yearly", "annually"],
-  ])("maps period %p to %p", (period, expected) => {
-    const r = run([budget({ period })]);
+    [1, "month", "monthly"],
+    [1, "week", "weekly"],
+    [2, "week", "biweekly"],
+    [3, "month", "quarterly"],
+    [1, "year", "annually"],
+    [1, " Month ", "monthly"],
+    [1, "MONTH", "monthly"],
+  ])("maps period %p %p to %p", (periodSize, unit, expected) => {
+    const r = run([
+      budget({ periodSize, periodUnit: unit as BuxferBudget["periodUnit"] }),
+    ]);
     expect(r.skipped).toEqual([]);
     expect(r.set[0].period).toBe(expected);
   });
 
-  it.each([["constructor"], ["toString"], ["__proto__"]])(
-    "reports unsupported period for inherited key %p",
-    (period) => {
-      const r = run([budget({ period })]);
+  it.each([["constructor"], ["__proto__"]])(
+    "reports unsupported period for odd unit %p",
+    (unit) => {
+      const r = run([budget({ periodUnit: unit as never })]);
       expect(r.skipped).toEqual([
-        { buxferId: "1", reason: `unsupported period ${period}` },
+        { buxferId: "1", reason: `unsupported period 1 ${unit}` },
       ]);
       expect(r.set).toEqual([]);
     },
   );
 
-  it("uses Number(limit) and the default currency", () => {
-    const r = run([budget({ limit: "2500.50" })], "GBP");
+  it("reports unsupported budget type", () => {
+    const r = run([budget({ type: 2 })]);
+    expect(r.skipped).toEqual([
+      { buxferId: "1", reason: "unsupported budget type 2" },
+    ]);
+  });
+
+  it("skips an ended budget but keeps one ending today or later", () => {
+    const ended = run([budget({ stopDate: "2026-12-06" })]);
+    expect(ended.skipped).toEqual([{ buxferId: "1", reason: "ended" }]);
+    expect(run([budget({ stopDate: "2026-12-07" })]).set).toHaveLength(1);
+    expect(run([budget({ stopDate: null })]).set).toHaveLength(1);
+  });
+
+  it("checks type before ended before tag", () => {
+    const r = run([budget({ type: 2, stopDate: "2020-01-01", tagId: 9999 })]);
+    expect(r.skipped[0].reason).toBe("unsupported budget type 2");
+    const r2 = run([budget({ stopDate: "2020-01-01", tagId: 9999 })]);
+    expect(r2.skipped[0].reason).toBe("ended");
+  });
+
+  it("uses the limit and the default currency", () => {
+    const r = run([budget({ limit: 2500.5 })], "GBP");
     expect(r.set).toEqual([
       { tagId: "g2003", amount: 2500.5, currency: "GBP", period: "monthly" },
     ]);

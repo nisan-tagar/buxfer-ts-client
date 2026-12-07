@@ -139,14 +139,24 @@ export interface BuxferTag {
 }
 
 export interface BuxferBudget {
-  id: string;
+  id: number;
+  budgetId: number;
   name: string;
-  limit: string;
-  remaining: number;
+  tagId: number;
+  tag: { id: number; name: string; relativeName: string; parentId: number };
+  limit: number;
+  spent: number;
+  balance: number;
+  periodSize: number;
+  periodUnit: "month" | "week" | "year";
+  /** Display label ("Dec", "Nov - Dec 2026"); not meant to be parsed. */
   period: string;
-  currentPeriod: string;
-  tags: string;
-  keywords: string[];
+  startDate: string;
+  stopDate: string | null;
+  type: 1 | 2;
+  editMode: number;
+  isRolledOver: 0 | 1;
+  eventId: number | null;
 }
 
 export interface BuxferLoan {

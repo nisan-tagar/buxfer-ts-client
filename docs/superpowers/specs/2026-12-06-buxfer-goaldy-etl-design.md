@@ -156,7 +156,7 @@ A load ends with one report (stdout, and `report.json` beside the snapshot): acc
 
 - `GET /api/accounts` items: `id, name, bank, balance, currency, lastSynced, totalCreditLine`. No type.
 - `GET /api/transactions` items: `id, description, date (YYYY-MM-DD), type, transactionType, amount (positive), expenseAmount, accountId, accountName, tags (comma string), tagNames (array), status (cleared|pending), isPending, isFutureDated, fromAccount?, toAccount?`. Observed `type` values: `expense`, `income`, `transfer`, `investment purchase`, `investment sale`, `dividend` (spaces, not the `investment_buy` vocabulary of the POST API). Two-sided transfers carry both `fromAccount` and `toAccount` and no `accountId`; one-sided transfers carry one of them, and the owner's data shows pairs of one-sided transfers that are really one movement recorded by two bank scrapes.
-- `GET /api/tags` items: `id, name, parentId (-1 at root), relativeName`.
+- `GET /api/tags` items: `id, name, parentId (-1 at root), relativeName`. Ids are numbers throughout (accounts, tags, budgets, transactions; the ETL normalises them with `String()`). `name` is the full path with ` / ` separators (`"Kids / Activities"`), `relativeName` the leaf label; transaction `tagNames` carry the full-path names, so two same-named leaves under different parents do not collide.
 - Paging: `page=N`, 100 per page, `numTransactions` is a string. **Verified 2026-12-06**: with no `startDate`/`endDate` the query covers the whole history (`numTransactions` 5751, identical to `startDate=2000-01-01` and `2017-01-01`); there is no default window. The owner's history holds 1 `reconciled` row and 0 `pending` at the time of checking.
 - `apix`: `POST https://www.buxfer.com/apix/session` with JSON `{ email, password }` → session cookies (`PHPSESSID`, `deviceId`, AWS ALB cookies) and a session document. `GET /apix/accounts` → `{ items, numTotalItems, listSize, navStart }`, item adds `type` (code), `typeName`, `sectionName`, `status`, `bank {id,name,…}`, `balanceInDefaultCurrency`, `syncId`. Owner's types: Checking(0), Savings(1), Credit card(2), Investment(4), Loan(5), House(8), Pension(21). `GET /apix/rules` → structured `{ id, data: { filters[], actions[] } }`. `GET /apix/transactions` has per-row `currency`, signed `amount`, `amountType` (`transfer_one_way`), `memo`, `isSplit` but pages 10 at a time: not used for the bulk pull. `GET /apix/holdings` is blocked on the owner's plan (`accessControl.block`).
 - The old HTML login (`GET /login` → hidden fields → `POST /w/login`) is broken: `/login` now 301s to a JavaScript page. `scrapeRules.ts` is therefore broken today; it is replaced by `src/apix/rules.ts` (D13), not repaired.
@@ -191,7 +191,7 @@ Zero amounts are dropped with a report line (Goaldy refuses them). Tag names tha
 - Both legs of a hinted transfer carry the same `external_id`; Goaldy has no uniqueness on `(source, external_id)` by decision, so this is allowed. An `investment` item needs only `investment_type`; securities and positions are a separate Goaldy concept the ETL does not touch.
 - **Credit-card balances**: Goaldy's balance endpoint takes a ledger account's balance as the ledger holds it (money owed is negative). The mapper converts Buxfer's credit-card balance to that sign; Buxfer's own convention is verified from the first snapshot (`map/accounts.ts`, with a test).
 
-**Budget** (Buxfer → `PUT /api/tags/:id/budget`): `tags` must be exactly one tag that is a Goaldy leaf; `limit` → `amount` in the budget's currency (Buxfer's default currency); `period` `1 month`→`monthly`, `1 week`→`weekly`, `3 months`→`quarterly`, `1 year`→`annually`, else skipped; `type: "expense"`; no `startDate`.
+**Budget** (Buxfer → `PUT /api/tags/:id/budget`): `tagId` (a budget has exactly one tag) must be a tag that is a Goaldy leaf; `limit` → `amount` in the budget's currency (Buxfer's default currency); `(periodSize, periodUnit)` `1 month`→`monthly`, `1 week`→`weekly`, `2 week`→`biweekly`, `3 month`→`quarterly`, `1 year`→`annually`, else skipped (as are `type` other than 1 and budgets whose `stopDate` is past; `period` is a display label and is not parsed); `type: "expense"`; no `startDate`.
 
 ## 7b. Description integrity across the three systems
 
@@ -244,4 +244,4 @@ Until these ship, `load` can run against a Goaldy that lacks them only in `--dry
 ## 12. Open questions carried into implementation
 
 - Cross-currency transfer representation in Buxfer (§6, unverified).
-- Whether Buxfer `tagNames` are unique names or relative paths when two tags share a name under different parents.
+- (Resolved: `tagNames` carry full-path names.)

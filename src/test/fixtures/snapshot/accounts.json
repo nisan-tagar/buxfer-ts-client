@@ -1,6 +1,6 @@
 [
   {
-    "id": "1001",
+    "id": 1001,
     "name": "4821-Alder Bank Everyday",
     "bank": "Alder Bank",
     "balance": 3655.12,
@@ -21,7 +21,7 @@
     }
   },
   {
-    "id": "1002",
+    "id": 1002,
     "name": "057310-Birch Credit Rainy day",
     "bank": "Birch Credit",
     "balance": 1464,
@@ -42,7 +42,7 @@
     }
   },
   {
-    "id": "1003",
+    "id": 1003,
     "name": "930112345-Cedar Card Gold",
     "bank": "Cedar Card",
     "balance": -56,
@@ -63,7 +63,7 @@
     }
   },
   {
-    "id": "1004",
+    "id": 1004,
     "name": "1177-Elm Brokers Global",
     "bank": "Elm Brokers",
     "balance": 2047.46,
@@ -84,7 +84,7 @@
     }
   },
   {
-    "id": "1005",
+    "id": 1005,
     "name": "6604-Fir Lending Car loan",
     "bank": "Alder Bank",
     "balance": -3250.6,
@@ -105,7 +105,7 @@
     }
   },
   {
-    "id": "1006",
+    "id": 1006,
     "name": "Maple Street flat",
     "bank": "Birch Credit",
     "balance": 2212.67,
@@ -126,7 +126,7 @@
     }
   },
   {
-    "id": "1007",
+    "id": 1007,
     "name": "Retirement pot",
     "bank": "Cedar Card",
     "balance": 4319.75,

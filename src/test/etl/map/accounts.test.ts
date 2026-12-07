@@ -26,11 +26,24 @@ const byId = (actions: AccountAction[], id: string) =>
   actions.find((a) => a.buxferId === id)!;
 const withDetails = (id: string, d: object | null): SnapshotAccount[] =>
   accounts
-    .filter((a) => a.id === id)
+    .filter((a) => String(a.id) === id)
     .map((a) => ({
       ...a,
       details: d === null ? null : { ...a.details!, ...d },
     }));
+
+describe("planAccounts with numeric Buxfer ids", () => {
+  it("yields string buxferIds and honours a string-keyed override", () => {
+    const [a] = withDetails("1001", {});
+    expect(typeof a.id).toBe("number");
+    const actions = planAccounts([a], [g({ id: "G" })], {
+      "1001": { goaldyAccountId: "G" },
+    });
+    expect(actions).toEqual([
+      { kind: "matched-by-override", buxferId: "1001", goaldyId: "G" },
+    ]);
+  });
+});
 
 describe("extractAccountNumber", () => {
   it.each([

@@ -63,13 +63,13 @@ export function planAccounts(
 ): AccountAction[] {
   const numberCounts = new Map<string, number>();
   for (const a of snapshot) {
-    if (overrides[a.id] !== undefined) continue;
+    if (overrides[String(a.id)] !== undefined) continue;
     const n = extractAccountNumber(a.name ?? "");
     if (n !== null) numberCounts.set(n, (numberCounts.get(n) ?? 0) + 1);
   }
 
   return snapshot.map((account): AccountAction => {
-    const buxferId = account.id;
+    const buxferId = String(account.id);
     const refuse = (reason: string): AccountAction => ({
       kind: "refuse",
       buxferId,

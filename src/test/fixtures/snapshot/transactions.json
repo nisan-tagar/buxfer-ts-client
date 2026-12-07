@@ -100,9 +100,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Groceries",
+    "tags": "Living / Food / Groceries",
     "tagNames": [
-      "Groceries"
+      "Living / Food / Groceries"
     ]
   },
   {
@@ -150,9 +150,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Utilities",
+    "tags": "Living / Bills / Utilities",
     "tagNames": [
-      "Utilities"
+      "Living / Bills / Utilities"
     ]
   },
   {
@@ -218,9 +218,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Interest",
+    "tags": "Finance / Banking / Interest",
     "tagNames": [
-      "Interest"
+      "Finance / Banking / Interest"
     ]
   },
   {
@@ -248,9 +248,9 @@
     "type": "refund",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Dining",
+    "tags": "Living / Food / Dining",
     "tagNames": [
-      "Dining"
+      "Living / Food / Dining"
     ]
   },
   {
@@ -292,10 +292,10 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Fees, Fees",
+    "tags": "Living / Bills / Fees, Living / Bills / Fees",
     "tagNames": [
-      "Fees",
-      "Fees"
+      "Living / Bills / Fees",
+      "Living / Bills / Fees"
     ]
   },
   {
@@ -395,9 +395,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Utilities",
+    "tags": "Living / Bills / Utilities",
     "tagNames": [
-      "Utilities"
+      "Living / Bills / Utilities"
     ]
   },
   {
@@ -439,9 +439,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Utilities",
+    "tags": "Living / Bills / Utilities",
     "tagNames": [
-      "Utilities"
+      "Living / Bills / Utilities"
     ]
   },
   {
@@ -455,9 +455,9 @@
     "type": "income",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Flights",
+    "tags": "Leisure / Travel / Flights",
     "tagNames": [
-      "Flights"
+      "Leisure / Travel / Flights"
     ]
   },
   {
@@ -561,9 +561,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Dining",
+    "tags": "Living / Food / Dining",
     "tagNames": [
-      "Dining"
+      "Living / Food / Dining"
     ]
   },
   {
@@ -607,9 +607,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Flights",
+    "tags": "Leisure / Travel / Flights",
     "tagNames": [
-      "Flights"
+      "Leisure / Travel / Flights"
     ]
   },
   {
@@ -623,9 +623,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Flights",
+    "tags": "Leisure / Travel / Flights",
     "tagNames": [
-      "Flights"
+      "Leisure / Travel / Flights"
     ]
   },
   {
@@ -653,9 +653,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Interest",
+    "tags": "Finance / Banking / Interest",
     "tagNames": [
-      "Interest"
+      "Finance / Banking / Interest"
     ]
   },
   {
@@ -711,9 +711,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Flights",
+    "tags": "Leisure / Travel / Flights",
     "tagNames": [
-      "Flights"
+      "Leisure / Travel / Flights"
     ]
   },
   {
@@ -797,9 +797,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Utilities",
+    "tags": "Living / Bills / Utilities",
     "tagNames": [
-      "Utilities"
+      "Living / Bills / Utilities"
     ]
   },
   {
@@ -813,9 +813,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Interest",
+    "tags": "Finance / Banking / Interest",
     "tagNames": [
-      "Interest"
+      "Finance / Banking / Interest"
     ]
   },
   {
@@ -871,9 +871,9 @@
     "type": "income",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Groceries",
+    "tags": "Living / Food / Groceries",
     "tagNames": [
-      "Groceries"
+      "Living / Food / Groceries"
     ]
   },
   {

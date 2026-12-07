@@ -11,16 +11,10 @@ export type BudgetPeriod =
 
 const PERIODS = new Map<string, BudgetPeriod>([
   ["1 month", "monthly"],
-  ["monthly", "monthly"],
   ["1 week", "weekly"],
-  ["weekly", "weekly"],
-  ["2 weeks", "biweekly"],
-  ["biweekly", "biweekly"],
-  ["3 months", "quarterly"],
-  ["quarterly", "quarterly"],
+  ["2 week", "biweekly"],
+  ["3 month", "quarterly"],
   ["1 year", "annually"],
-  ["annually", "annually"],
-  ["yearly", "annually"],
 ]);
 
 export interface MappedBudget {
@@ -36,9 +30,10 @@ export interface SkippedBudget {
 }
 
 /**
- * Maps Buxfer budgets onto Goaldy leaf tags. A budget is mapped only when it
- * names exactly one Buxfer tag whose path is a Goaldy leaf (`goaldyLeafPaths`,
- * normalised) and that path has a Goaldy tag; everything else is skipped with a reason.
+ * Maps Buxfer budgets onto Goaldy leaf tags. A budget has exactly one tag
+ * (`tagId`); it is mapped only when that tag's path is a Goaldy leaf
+ * (`goaldyLeafPaths`, normalised) with a Goaldy tag, the limit is positive and
+ * the period is supported; everything else is skipped with a reason.
  */
 export function mapBudgets(
   budgets: BuxferBudget[],
@@ -46,6 +41,7 @@ export function mapBudgets(
   goaldyTags: GoaldyTag[],
   goaldyLeafPaths: Set<string>,
   defaultCurrency: string,
+  today: string = new Date().toISOString().slice(0, 10),
 ): { set: MappedBudget[]; skipped: SkippedBudget[] } {
   const leaves = new Set([...goaldyLeafPaths].map(normalizeTagPath));
   const idByPath = new Map(
@@ -56,27 +52,22 @@ export function mapBudgets(
 
   for (const budget of budgets) {
     const skip = (reason: string) =>
-      skipped.push({ buxferId: budget.id, reason });
+      skipped.push({ buxferId: String(budget.id), reason });
 
-    const names = budget.tags
-      .split(",")
-      .map((s) => s.trim())
-      .filter((s) => s !== "");
-    if (names.length > 1) {
-      skip("several tags");
+    if (budget.type !== 1) {
+      skip(`unsupported budget type ${budget.type}`);
       continue;
     }
-    const found = names.length === 1 ? (tags.byName.get(names[0]) ?? []) : [];
-    if (found.length === 0) {
+    if (budget.stopDate !== null && budget.stopDate < today) {
+      skip("ended");
+      continue;
+    }
+    const found = tags.byId.get(String(budget.tagId));
+    if (found === undefined) {
       skip("unknown tag");
       continue;
     }
-    if (found.length > 1) {
-      skip("ambiguous tag");
-      continue;
-    }
-
-    const path = normalizeTagPath(found[0]);
+    const path = normalizeTagPath(found);
     if (!leaves.has(path)) {
       skip("not a leaf");
       continue;
@@ -93,9 +84,10 @@ export function mapBudgets(
       continue;
     }
 
-    const period = PERIODS.get(budget.period.trim().toLowerCase());
+    const unit = String(budget.periodUnit).trim().toLowerCase();
+    const period = PERIODS.get(`${budget.periodSize} ${unit}`);
     if (period === undefined) {
-      skip(`unsupported period ${budget.period}`);
+      skip(`unsupported period ${budget.periodSize} ${budget.periodUnit}`);
       continue;
     }
 

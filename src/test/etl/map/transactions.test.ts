@@ -2,6 +2,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { IngestItem } from "../../../etl/goaldy/api";
 import { mapTransactions } from "../../../etl/map/transactions";
+import { planAccounts, accountMapOf } from "../../../etl/map/accounts";
 import { tagPaths } from "../../../etl/map/tags";
 import { Snapshot } from "../../../etl/snapshot";
 import { BuxferTransaction } from "../../../interface";
@@ -129,10 +130,48 @@ describe("mapTransactions", () => {
     expect(i.tags).toBeUndefined();
   });
 
-  it("loads the ambiguous Fees row untagged and counts it once", () => {
+  it("tags the Fees row by its full-path name, once", () => {
     const i = byExt(r, 5019)[0];
-    expect(i.tags).toBeUndefined();
-    expect(r.untaggedAmbiguous).toBe(1);
+    expect(i.tags).toEqual(["Living / Bills / Fees"]);
+    expect(r.untaggedAmbiguous).toBe(0);
+  });
+
+  it("loads a row untagged and counts it once when its tag name is ambiguous", () => {
+    const dup = tagPaths([
+      {
+        id: 1,
+        name: "Living / Bills / Fees",
+        parentId: -1,
+        relativeName: "Fees",
+      },
+      {
+        id: 2,
+        name: "Living / Bills / Fees",
+        parentId: -1,
+        relativeName: "Fees",
+      },
+    ]);
+    const res = mapTransactions(snapshot, fullMap(), typeOf, dup, {
+      batchSize: 1000,
+    });
+    expect(
+      items(res).find((i) => i.external_id === "5019")?.tags,
+    ).toBeUndefined();
+    expect(res.untaggedAmbiguous).toBe(1);
+  });
+
+  it("places rows of a numeric-id account mapped from planAccounts", () => {
+    const actions = planAccounts(snapshot.accounts, [], {});
+    const accountMap = accountMapOf(
+      actions,
+      new Map(actions.map((a) => [a.buxferId, `g${a.buxferId}`])),
+    );
+    expect(typeof snapshot.accounts[0].id).toBe("number");
+    const res = run(accountMap);
+    expect(
+      res.withheld.filter((w) => w.reason === "account not loaded"),
+    ).toEqual([]);
+    expect(byExt(res, 5004)[0].account_id).toBe("g1002");
   });
 
   it("emits both legs of a two-sided transfer in one group", () => {

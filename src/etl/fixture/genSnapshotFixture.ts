@@ -1,13 +1,14 @@
 import * as fs from "fs";
 import * as path from "path";
-import {
-  BuxferBudget,
-  BuxferRule,
-  BuxferTag,
-  BuxferTransaction,
-} from "../../interface";
+import { BuxferRule, BuxferTransaction } from "../../interface";
 import { BuxferAccountDetails } from "../../apix/accounts";
-import { FILE_KEYS, Snapshot, SnapshotAccount } from "../snapshot";
+import {
+  FILE_KEYS,
+  Snapshot,
+  SnapshotAccount,
+  SnapshotBudget,
+  SnapshotTag,
+} from "../snapshot";
 
 // Fully synthetic data: a pure function of the seed, no real names or figures.
 
@@ -65,7 +66,7 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
   const pick = <T>(arr: T[]): T => arr[int(0, arr.length - 1)];
   const amount = () => int(100, 500000) / 100;
 
-  // Accounts. Buxfer id: public API string, apix number.
+  // Accounts. Buxfer ids are numbers in both the public API and apix.
   const accounts: SnapshotAccount[] = ACCOUNT_ROWS.map((a, i) => {
     const isInvestment = a.type === 4;
     const details: BuxferAccountDetails = {
@@ -79,7 +80,7 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
     };
     const negative = a.type === 2 || a.type === 5;
     return {
-      id: String(1001 + i),
+      id: 1001 + i,
       name: a.name,
       bank: details.bank!.name,
       balance: (negative ? -1 : 1) * amount(),
@@ -90,7 +91,7 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
     };
   });
   const [checking, savings, card, invest, loan, house, pension] = accounts;
-  const acc = (a: SnapshotAccount) => ({ id: Number(a.id), name: a.name! });
+  const acc = (a: SnapshotAccount) => ({ id: a.id as number, name: a.name! });
 
   // Tags: three levels, two leaves named "Fees" under different parents.
   const tagDefs: [number, string, number][] = [
@@ -110,13 +111,25 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
     [2014, "Flights", 2013],
     [2015, "added-by-moneyman-etl", -1],
   ];
-  const tags: BuxferTag[] = tagDefs.map(([id, name, parentId]) => ({
-    id: String(id),
-    name,
-    parentId: String(parentId),
+  const byTagId = new Map(tagDefs.map((d) => [d[0], d]));
+  const fullName = (id: number): string => {
+    const [, name, parentId] = byTagId.get(id)!;
+    return parentId === -1 ? name : `${fullName(parentId)} / ${name}`;
+  };
+  // Real shape: `name` is the full path, `relativeName` the leaf label.
+  const tags: SnapshotTag[] = tagDefs.map(([id, name, parentId]) => ({
+    id,
+    name: fullName(id),
+    parentId,
     relativeName: name,
   }));
-  const leaves = ["Groceries", "Dining", "Utilities", "Interest", "Flights"];
+  const leaves = [
+    "Living / Food / Groceries",
+    "Living / Food / Dining",
+    "Living / Bills / Utilities",
+    "Finance / Banking / Interest",
+    "Leisure / Travel / Flights",
+  ];
 
   // Transactions.
   const rows: Row[] = [];
@@ -135,7 +148,7 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
   ): Row => ({
     description,
     amount: amt,
-    accountId: Number(a.id),
+    accountId: a.id as number,
     accountName: a.name,
     date: dateFromDay(day),
     type,
@@ -173,14 +186,20 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
 
   // One of each GET type.
   add({
-    ...base(checking, "expense", "orchid market", 40, amount(), ["Groceries"]),
+    ...base(checking, "expense", "orchid market", 40, amount(), [
+      "Living / Food / Groceries",
+    ]),
     status: "reconciled",
   });
   add(base(checking, "income", "lantern studio payout", 41, amount()));
   add(base(invest, "investment purchase", "quartz fund units", 120, amount()));
   add(base(invest, "investment sale", "quartz fund units", 240, amount()));
   add(base(invest, "dividend", "quartz fund payout", 260, amount()));
-  add(base(card, "refund", "pebble depot return", 150, amount(), ["Dining"]));
+  add(
+    base(card, "refund", "pebble depot return", 150, amount(), [
+      "Living / Food / Dining",
+    ]),
+  );
   add(base(card, "sharedBill", "harbor cafe group dinner", 151, amount()));
 
   // Transfers: two-sided, one-sided mirror pair, cross-currency.
@@ -208,7 +227,12 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
   add(transfer(100, amount(), "fund top-up", checking, invest));
 
   // Special rows.
-  add(base(card, "expense", "meadow kiosk", 200, amount(), ["Fees", "Fees"]));
+  add(
+    base(card, "expense", "meadow kiosk", 200, amount(), [
+      "Living / Bills / Fees",
+      "Living / Bills / Fees",
+    ]),
+  );
   add({
     ...base(checking, "expense", "willow club", 210, amount()),
     status: "pending",
@@ -300,27 +324,42 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
     },
   ];
 
-  const budgets: BuxferBudget[] = [
-    {
-      id: "3001",
-      name: "Groceries budget",
-      limit: "1500",
-      remaining: 600,
-      period: "monthly",
-      currentPeriod: "Dec 2026",
-      tags: "Groceries",
-      keywords: [],
+  // Real budget shape: one tag per budget, numeric period size and unit.
+  const budget = (
+    id: number,
+    tagId: number,
+    limit: number,
+    periodSize: number,
+    type: 1 | 2,
+  ): SnapshotBudget => ({
+    id,
+    budgetId: id,
+    name: fullName(tagId),
+    tagId,
+    tag: {
+      id: tagId,
+      name: fullName(tagId),
+      relativeName: byTagId.get(tagId)![1],
+      parentId: byTagId.get(tagId)![2],
     },
-    {
-      id: "3002",
-      name: "Food budget",
-      limit: "2500",
-      remaining: 1100,
-      period: "monthly",
-      currentPeriod: "Dec 2026",
-      tags: "Food",
-      keywords: ["orchid"],
-    },
+    limit,
+    spent: Math.round(limit / 3),
+    balance: limit - Math.round(limit / 3),
+    periodSize,
+    periodUnit: "month",
+    period: "Dec",
+    startDate: "2026-01-01",
+    stopDate: null,
+    type,
+    editMode: 0,
+    isRolledOver: 0,
+    eventId: null,
+  });
+  const budgets: SnapshotBudget[] = [
+    budget(3001, 2003, 1500, 1, 1), // leaf, monthly: set
+    budget(3002, 2002, 2500, 1, 1), // parent tag: not a leaf
+    budget(3003, 2007, 400, 2, 1), // two-month period: unsupported
+    budget(3004, 2014, 900, 1, 2), // type 2: unsupported
   ];
 
   return {

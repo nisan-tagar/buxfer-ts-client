@@ -150,7 +150,7 @@ describe("loadSnapshot", () => {
     expect(r.budgets.unchanged).toBe(0);
     expect(r.budgets.skipped).toEqual(
       snapshot.budgets.map((b) => ({
-        buxferId: b.id,
+        buxferId: String(b.id),
         reason: "no default currency",
       })),
     );
