@@ -23,6 +23,7 @@ export interface IngestItem {
   date: string;
   amount: number;
   description?: string;
+  notes?: string | null;
   currency?: string;
   type?: string;
   external_id?: string | null;

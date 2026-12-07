@@ -1,0 +1,332 @@
+import { readFileSync } from "fs";
+import { join } from "path";
+import { IngestItem } from "../../../etl/goaldy/api";
+import { mapTransactions } from "../../../etl/map/transactions";
+import { tagPaths } from "../../../etl/map/tags";
+import { Snapshot } from "../../../etl/snapshot";
+import { BuxferTransaction } from "../../../interface";
+
+const dir = join(__dirname, "../../fixtures/snapshot");
+const read = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
+const snapshot = {
+  manifest: read("manifest.json"),
+  accounts: read("accounts.json"),
+  tags: read("tags.json"),
+  transactions: read("transactions.json"),
+  rules: read("rules.json"),
+  budgets: read("budgets.json"),
+} as Snapshot;
+
+const goaldyTypes: Record<string, string> = {
+  "1001": "checking",
+  "1002": "savings",
+  "1003": "credit",
+  "1004": "investment",
+  "1005": "loan",
+  "1006": "real_estate",
+  "1007": "retirement",
+};
+const fullMap = () =>
+  new Map(Object.keys(goaldyTypes).map((id) => [id, `g${id}`]));
+const typeOf = new Map(
+  Object.entries(goaldyTypes).map(([id, t]) => [`g${id}`, t]),
+);
+const tags = tagPaths(snapshot.tags);
+
+const run = (map = fullMap(), batchSize = 1000, snap: Snapshot = snapshot) =>
+  mapTransactions(snap, map, typeOf, tags, { batchSize });
+const items = (r: ReturnType<typeof run>) => r.batches.flat();
+const byExt = (r: ReturnType<typeof run>, id: number): IngestItem[] =>
+  items(r).filter((i) => i.external_id === String(id));
+const withheldFor = (r: ReturnType<typeof run>, id: number) =>
+  r.withheld.filter((w) => w.buxferId === String(id));
+
+describe("mapTransactions", () => {
+  const r = run();
+
+  it("maps expense, income and refund with signs and common fields", () => {
+    expect(byExt(r, 5004)).toEqual([
+      {
+        account_id: "g1002",
+        date: "2024-01-09",
+        amount: -1771.64,
+        description: "quartz kiosk",
+        currency: "ILS",
+        type: "expense",
+        external_id: "5004",
+        source: "buxfer",
+        status: "cleared",
+      },
+    ]);
+    expect(byExt(r, 5008)[0]).toMatchObject({
+      type: "income",
+      amount: 1658.87,
+    });
+    const refund = byExt(r, 5016)[0];
+    expect(refund.amount).toBe(2318.54);
+    expect("type" in refund).toBe(false);
+    expect(refund.tags).toEqual(["Living / Food / Dining"]);
+  });
+
+  it("maps investment types", () => {
+    expect(byExt(r, 5015)[0]).toMatchObject({
+      type: "investment",
+      investment_type: "buy",
+      amount: -1889.06,
+      currency: "USD",
+      account_id: "g1004",
+    });
+    expect(byExt(r, 5025)[0]).toMatchObject({
+      type: "investment",
+      investment_type: "sell",
+      amount: 4416.19,
+    });
+    expect(byExt(r, 5028)[0]).toMatchObject({
+      type: "investment",
+      investment_type: "dividend",
+      amount: 1699.36,
+    });
+  });
+
+  it("turns reconciled into cleared", () => {
+    expect(byExt(r, 5007)[0].status).toBe("cleared");
+  });
+
+  it("withholds pending, future-dated, zero and unmapped types", () => {
+    expect(withheldFor(r, 5020)).toEqual([
+      {
+        buxferId: "5020",
+        accountId: "g1001",
+        reason: "pending",
+        signedAmount: -1678.77,
+      },
+    ]);
+    expect(withheldFor(r, 5060)[0]).toMatchObject({
+      reason: "future-dated",
+      signedAmount: -3756.97,
+    });
+    expect(withheldFor(r, 5021)[0]).toMatchObject({
+      reason: "zero amount",
+      signedAmount: 0,
+    });
+    expect(withheldFor(r, 5017)).toEqual([
+      {
+        buxferId: "5017",
+        accountId: "g1003",
+        reason: "unmapped type sharedBill",
+        signedAmount: 878.57,
+      },
+    ]);
+    for (const id of [5020, 5060, 5021, 5017]) {
+      expect(byExt(r, id)).toEqual([]);
+    }
+  });
+
+  it("splits a moneyman description and drops the marker tag", () => {
+    const i = byExt(r, 5022)[0];
+    expect(i.description).toBe("juniper studio");
+    expect(i.notes).toBe("tangerine club");
+    expect(i.tags).toBeUndefined();
+  });
+
+  it("loads the ambiguous Fees row untagged and counts it once", () => {
+    const i = byExt(r, 5019)[0];
+    expect(i.tags).toBeUndefined();
+    expect(r.untaggedAmbiguous).toBe(1);
+  });
+
+  it("emits both legs of a two-sided transfer in one group", () => {
+    const legs = byExt(r, 5009);
+    expect(legs).toHaveLength(2);
+    expect(legs.map((l) => [l.account_id, l.amount])).toEqual([
+      ["g1001", -451.78],
+      ["g1002", 451.78],
+    ]);
+    for (const l of legs) {
+      expect(l.type).toBe("transfer");
+      expect(l.transfer).toEqual({ group: "buxfer:5009" });
+      expect(l.description).toBe("saving up");
+    }
+  });
+
+  it("withholds a cross-currency transfer once", () => {
+    expect(byExt(r, 5013)).toEqual([]);
+    expect(withheldFor(r, 5013)).toEqual([
+      {
+        buxferId: "5013",
+        accountId: "g1001",
+        reason: "cross-currency transfer",
+        signedAmount: -3963.71,
+      },
+    ]);
+  });
+
+  it("maps mirrored one-sided transfers as unhinted legs", () => {
+    expect(byExt(r, 5011)).toMatchObject([
+      { account_id: "g1001", amount: -1923.4, type: "transfer" },
+    ]);
+    expect(byExt(r, 5012)).toMatchObject([
+      { account_id: "g1003", amount: 1923.4, type: "transfer" },
+    ]);
+    for (const i of [...byExt(r, 5011), ...byExt(r, 5012)]) {
+      expect(i.transfer).toBeUndefined();
+      expect(i.adjustmentKind).toBeUndefined();
+    }
+  });
+
+  it("marks ledger adjusters and keeps them transfers", () => {
+    expect(byExt(r, 5001)[0]).toMatchObject({
+      type: "transfer",
+      account_id: "g1001",
+      amount: 1659.29,
+      adjustmentKind: "opening",
+    });
+    expect(byExt(r, 5033)[0]).toMatchObject({
+      type: "transfer",
+      amount: 1868.77,
+      adjustmentKind: "balance",
+    });
+    expect(byExt(r, 5033)[0].tags).toBeUndefined();
+  });
+
+  it("turns one-sided transfers in valued accounts into observations", () => {
+    for (const id of [5002, 5003, 5034, 5035, 5039]) {
+      expect(byExt(r, id)).toEqual([]);
+      expect(withheldFor(r, id)).toEqual([]);
+    }
+    expect(r.observations.get("g1007")).toEqual([
+      { date: "2024-01-02", signedAmount: 2505.95 },
+      { date: "2024-11-03", signedAmount: -162.35 },
+    ]);
+    expect(r.observations.get("g1005")).toEqual([
+      { date: "2024-01-03", signedAmount: 1144.16 },
+      { date: "2024-11-10", signedAmount: 1871.69 },
+    ]);
+    expect(r.observations.get("g1006")).toEqual([
+      { date: "2025-02-04", signedAmount: 1057.31 },
+    ]);
+    expect(r.observations.has("g1001")).toBe(false);
+  });
+
+  it("also observes two-sided legs touching a valued account", () => {
+    const row = {
+      id: 9001,
+      status: "cleared",
+      description: "pay down",
+      amount: 100,
+      date: "2024-12-20",
+      type: "transfer",
+      isFutureDated: false,
+      fromAccount: { id: 1001, name: "x" },
+      toAccount: { id: 1005, name: "y" },
+      tags: "",
+      tagNames: [],
+    } as unknown as BuxferTransaction;
+    const res = run(fullMap(), 1000, {
+      ...snapshot,
+      transactions: [row],
+    });
+    expect(items(res)).toHaveLength(2);
+    expect(res.observations.get("g1005")).toEqual([
+      { date: "2024-12-20", signedAmount: 100 },
+    ]);
+    expect(res.observations.has("g1001")).toBe(false);
+  });
+
+  it("withholds rows of an unmapped account", () => {
+    const map = fullMap();
+    map.delete("1003");
+    const res = run(map);
+    expect(withheldFor(res, 5006)).toEqual([
+      {
+        buxferId: "5006",
+        accountId: null,
+        reason: "account not loaded",
+        signedAmount: -253.58,
+      },
+    ]);
+    expect(withheldFor(res, 5012)[0]).toMatchObject({
+      reason: "account not loaded",
+      signedAmount: 1923.4,
+    });
+  });
+
+  it("emits one unhinted leg when one side of a transfer is skipped", () => {
+    const map = fullMap();
+    map.delete("1002");
+    const res = run(map);
+    expect(byExt(res, 5009)).toHaveLength(1);
+    expect(byExt(res, 5009)[0]).toMatchObject({
+      account_id: "g1001",
+      amount: -451.78,
+      type: "transfer",
+    });
+    expect(byExt(res, 5009)[0].transfer).toBeUndefined();
+    // neither side mapped
+    map.delete("1001");
+    expect(withheldFor(run(map), 5009)[0]).toMatchObject({
+      reason: "account not loaded",
+    });
+  });
+
+  it("withholds when the account has no currency", () => {
+    const accounts = snapshot.accounts.map((a) =>
+      a.id === "1002" || String(a.id) === "1002"
+        ? { ...a, currency: undefined, details: null }
+        : a,
+    );
+    const res = run(fullMap(), 1000, { ...snapshot, accounts } as Snapshot);
+    expect(withheldFor(res, 5004)[0]).toMatchObject({ reason: "no currency" });
+  });
+
+  it("sorts by date and never splits a group when batching", () => {
+    const all = items(r);
+    const dates = all.map((i) => i.date);
+    expect(dates).toEqual([...dates].sort());
+    for (const size of [1, 2, 3, 5]) {
+      const res = run(fullMap(), size);
+      expect(items(res)).toEqual(all);
+      for (const b of res.batches) {
+        expect(b.length).toBeGreaterThan(0);
+        if (size >= 2) expect(b.length).toBeLessThanOrEqual(size);
+      }
+      const where = new Map<string, Set<number>>();
+      res.batches.forEach((b, n) =>
+        b.forEach((i) => {
+          const g = i.transfer?.group;
+          if (g) where.set(g, (where.get(g) ?? new Set()).add(n));
+        }),
+      );
+      expect(where.size).toBe(1);
+      for (const s of where.values()) expect(s.size).toBe(1);
+    }
+  });
+
+  it("starts a new batch before a group that would straddle", () => {
+    const row = (id: number, date: string, extra: object) =>
+      ({
+        id,
+        status: "cleared",
+        description: "d",
+        amount: 10,
+        date,
+        type: "expense",
+        isFutureDated: false,
+        tags: "",
+        tagNames: [],
+        ...extra,
+      }) as unknown as BuxferTransaction;
+    const res = run(fullMap(), 2, {
+      ...snapshot,
+      transactions: [
+        row(1, "2024-01-01", { accountId: "1001" }),
+        row(2, "2024-01-02", {
+          type: "transfer",
+          fromAccount: { id: 1001, name: "a" },
+          toAccount: { id: 1002, name: "b" },
+        }),
+      ],
+    });
+    expect(res.batches.map((b) => b.length)).toEqual([1, 2]);
+  });
+});
