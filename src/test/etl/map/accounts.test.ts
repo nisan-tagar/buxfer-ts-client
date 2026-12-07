@@ -507,6 +507,65 @@ describe("planAccounts for absent accounts", () => {
     );
     expect(b).toMatchObject({ account: { name: "Buxfer account 9" } });
   });
+  describe("create override against an existing Goaldy account", () => {
+    const create = { type: "savings", currency: "EUR" };
+    const planWith = (existing: GoaldyAccount[], c: object = create) =>
+      planAccounts([], existing, { "7": { create: c as never } }, absent);
+
+    it("matches an archived account by normalised name instead of creating", () => {
+      const actions = planWith([
+        g({
+          id: "GA",
+          name: "  old NAME ",
+          type: "savings",
+          currency: "EUR",
+          isClosed: true,
+        }),
+      ]);
+      expect(actions).toEqual([
+        { kind: "matched-by-name", buxferId: "7", goaldyId: "GA" },
+      ]);
+    });
+    it("matches on the configured name when one is given", () => {
+      const actions = planWith(
+        [g({ id: "GB", name: "Mine", type: "savings", currency: "EUR" })],
+        { ...create, name: "mine" },
+      );
+      expect(actions).toEqual([
+        { kind: "matched-by-name", buxferId: "7", goaldyId: "GB" },
+      ]);
+    });
+    it("refuses a type mismatch", () => {
+      expect(
+        planWith([
+          g({ id: "GA", name: "Old Name", type: "loan", currency: "EUR" }),
+        ]),
+      ).toEqual([
+        {
+          kind: "refuse",
+          buxferId: "7",
+          reason: "type mismatch: config says savings, Goaldy is loan",
+        },
+      ]);
+    });
+    it("refuses a currency mismatch", () => {
+      expect(
+        planWith([
+          g({ id: "GA", name: "Old Name", type: "savings", currency: "ILS" }),
+        ]),
+      ).toEqual([
+        {
+          kind: "refuse",
+          buxferId: "7",
+          reason: "currency mismatch: config EUR, Goaldy ILS",
+        },
+      ]);
+    });
+    it("still creates archived when no name matches", () => {
+      const [a] = planWith([g({ id: "GA", name: "Other" })]);
+      expect(a).toMatchObject({ kind: "create", archived: true });
+    });
+  });
   it("accountMapOf ignores absent actions", () => {
     expect(accountMapOf(plan({}), new Map()).size).toBe(0);
   });

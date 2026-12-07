@@ -225,5 +225,23 @@ describe("loadSnapshot", () => {
       );
       expect(api.state.archived.size).toBe(2);
     });
+
+    it("a second run matches the created account by name instead of creating again", async () => {
+      const api = fakeGoaldyApi();
+      const cfg: EtlConfig = {
+        ...config,
+        accounts: {
+          "4242": { create: { type: "checking", currency: "ILS" } },
+        },
+      };
+      const r1 = await loadSnapshot(api, withAbsent(), cfg, opts());
+      const count = api.state.accounts.length;
+      const r2 = await loadSnapshot(api, withAbsent(), cfg, opts());
+      expect(r1.accounts.created).toBe(8);
+      expect(r2.accounts.created).toBe(0);
+      expect(r2.transactions.created).toBe(0);
+      expect(r2.transactions.skipped).toBe(r1.transactions.created);
+      expect(api.state.accounts.length).toBe(count);
+    });
   });
 });

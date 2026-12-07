@@ -80,7 +80,7 @@ export async function loadSnapshot(
   for (const a of actions) {
     if (!absent.some((x) => x.id === a.buxferId)) continue;
     if (a.kind === "create") absentCurrency.set(a.buxferId, a.account.currency);
-    else if (a.kind === "matched-by-override") {
+    else if (a.kind === "matched-by-override" || a.kind === "matched-by-name") {
       const g = goaldyAccounts.find((x) => x.id === a.goaldyId);
       if (g) absentCurrency.set(a.buxferId, g.currency);
     }

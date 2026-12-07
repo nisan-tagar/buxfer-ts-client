@@ -133,11 +133,32 @@ export function planAccounts(
       };
     }
     const c = override.create;
+    const name = c.name ?? a.name ?? `Buxfer account ${buxferId}`;
+    // Idempotency: a previous run may already have created it (archived
+    // accounts are listed too), so match by name before creating.
+    const match = goaldy.find((g) => norm(g.name) === norm(name));
+    if (match !== undefined) {
+      if (match.type !== c.type) {
+        return {
+          kind: "refuse",
+          buxferId,
+          reason: `type mismatch: config says ${c.type}, Goaldy is ${match.type}`,
+        };
+      }
+      if (match.currency !== c.currency) {
+        return {
+          kind: "refuse",
+          buxferId,
+          reason: `currency mismatch: config ${c.currency}, Goaldy ${match.currency}`,
+        };
+      }
+      return { kind: "matched-by-name", buxferId, goaldyId: match.id };
+    }
     return {
       kind: "create",
       buxferId,
       account: {
-        name: c.name ?? a.name ?? `Buxfer account ${buxferId}`,
+        name,
         type: c.type,
         currency: c.currency,
         institution: null,
