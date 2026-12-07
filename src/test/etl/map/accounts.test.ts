@@ -1,0 +1,345 @@
+import {
+  ACCOUNT_TYPE_MAP,
+  AccountAction,
+  accountMapOf,
+  extractAccountNumber,
+  moneymanJoinSplit,
+  planAccounts,
+} from "../../../etl/map/accounts";
+import { readSnapshot, SnapshotAccount } from "../../../etl/snapshot";
+import { GoaldyAccount } from "../../../etl/goaldy/api";
+
+let accounts: SnapshotAccount[];
+beforeAll(async () => {
+  accounts = (await readSnapshot("src/test/fixtures/snapshot")).accounts;
+});
+
+const g = (o: Partial<GoaldyAccount> & { id: string }): GoaldyAccount => ({
+  name: "x",
+  type: "checking",
+  currency: "ILS",
+  accountNumber: null,
+  isClosed: false,
+  ...o,
+});
+const byId = (actions: AccountAction[], id: string) =>
+  actions.find((a) => a.buxferId === id)!;
+const withDetails = (id: string, d: object | null): SnapshotAccount[] =>
+  accounts
+    .filter((a) => a.id === id)
+    .map((a) => ({
+      ...a,
+      details: d === null ? null : { ...a.details!, ...d },
+    }));
+
+describe("extractAccountNumber", () => {
+  it.each([
+    ["4821-Alder Bank Everyday", "4821"],
+    ["930112345-Cedar Card Gold", "930112345"],
+    ["057310-Birch", "057310"],
+    ["123-short", null],
+    ["Maple Street flat", null],
+    ["Bank 4821", null],
+  ])("%s -> %s", (name, expected) => {
+    expect(extractAccountNumber(name)).toBe(expected);
+  });
+});
+
+describe("moneymanJoinSplit", () => {
+  it.each([
+    ["a | b", { description: "a", notes: "b" }],
+    ["a | b | c", { description: "a", notes: "b | c" }],
+    ["plain", { description: "plain", notes: null }],
+    ["a|b", { description: "a|b", notes: null }],
+  ])("%s", (input, expected) => {
+    expect(moneymanJoinSplit(input)).toEqual(expected);
+  });
+});
+
+describe("planAccounts", () => {
+  it("empty Goaldy yields 7 creates", () => {
+    const actions = planAccounts(accounts, [], {});
+    expect(actions).toHaveLength(7);
+    expect(actions.every((a) => a.kind === "create")).toBe(true);
+    const numbers = actions.map((a) =>
+      a.kind === "create" ? a.account.accountNumber : "bad",
+    );
+    expect(numbers).toEqual([
+      "4821",
+      "057310",
+      "930112345",
+      "1177",
+      "6604",
+      null,
+      null,
+    ]);
+    expect(byId(actions, "1001")).toEqual({
+      kind: "create",
+      buxferId: "1001",
+      account: {
+        name: "4821-Alder Bank Everyday",
+        type: "checking",
+        currency: "ILS",
+        institution: "Alder Bank",
+        accountNumber: "4821",
+      },
+      archived: false,
+    });
+    expect((byId(actions, "1004") as any).account.currency).toBe("USD");
+    const archived = actions.filter((a) => a.kind === "create" && a.archived);
+    expect(archived.map((a) => a.buxferId)).toEqual(["1005"]);
+  });
+
+  it("institution falls back to account.bank, then null", () => {
+    const a = withDetails("1001", { bank: null });
+    expect((planAccounts(a, [], {})[0] as any).account.institution).toBe(
+      "Alder Bank",
+    );
+    a[0].bank = undefined as any;
+    expect((planAccounts(a, [], {})[0] as any).account.institution).toBeNull();
+  });
+
+  it("matches by number", () => {
+    const actions = planAccounts(
+      accounts,
+      [g({ id: "G1", name: "whatever", accountNumber: "4821" })],
+      {},
+    );
+    expect(byId(actions, "1001")).toEqual({
+      kind: "matched-by-number",
+      buxferId: "1001",
+      goaldyId: "G1",
+    });
+    expect(actions.filter((a) => a.kind === "create")).toHaveLength(6);
+  });
+
+  it("number match beats name match", () => {
+    const actions = planAccounts(
+      accounts,
+      [
+        g({ id: "N", name: "other", accountNumber: "4821" }),
+        g({ id: "M", name: "4821-alder bank everyday" }),
+      ],
+      {},
+    );
+    expect(byId(actions, "1001")).toMatchObject({
+      kind: "matched-by-number",
+      goaldyId: "N",
+    });
+  });
+
+  it("matches by name case-insensitively with trim, no patchNumber without digits", () => {
+    const actions = planAccounts(
+      accounts,
+      [g({ id: "G2", name: "  maple street FLAT ", type: "real_estate" })],
+      {},
+    );
+    const a = byId(actions, "1006");
+    expect(a).toEqual({
+      kind: "matched-by-name",
+      buxferId: "1006",
+      goaldyId: "G2",
+    });
+    expect("patchNumber" in a).toBe(false);
+  });
+
+  it("name match patches the number only when Goaldy has none", () => {
+    const actions = planAccounts(
+      accounts,
+      [
+        g({ id: "G3", name: "4821-ALDER BANK EVERYDAY" }),
+        g({
+          id: "G4",
+          name: "057310-Birch Credit Rainy day",
+          type: "savings",
+          accountNumber: "999999",
+        }),
+      ],
+      {},
+    );
+    expect(byId(actions, "1001")).toEqual({
+      kind: "matched-by-name",
+      buxferId: "1001",
+      goaldyId: "G3",
+      patchNumber: "4821",
+    });
+    const b = byId(actions, "1002");
+    expect(b).toMatchObject({ kind: "matched-by-name", goaldyId: "G4" });
+    expect("patchNumber" in b).toBe(false);
+  });
+
+  it("overrides: skip and goaldyAccountId", () => {
+    const actions = planAccounts(
+      accounts,
+      [g({ id: "G5", name: "unrelated", type: "savings" })],
+      { "1001": "skip", "1002": { goaldyAccountId: "G5" } },
+    );
+    expect(byId(actions, "1001")).toEqual({ kind: "skip", buxferId: "1001" });
+    expect(byId(actions, "1002")).toEqual({
+      kind: "matched-by-override",
+      buxferId: "1002",
+      goaldyId: "G5",
+    } as any);
+  });
+
+  it("override takes precedence over a number match", () => {
+    const actions = planAccounts(
+      withDetails("1001", {}),
+      [g({ id: "N", accountNumber: "4821" }), g({ id: "O", name: "mine" })],
+      { "1001": { goaldyAccountId: "O" } },
+    );
+    expect(actions[0]).toMatchObject({
+      kind: "matched-by-override",
+      goaldyId: "O",
+    });
+  });
+
+  it("override pointing at an unknown Goaldy id is refused", () => {
+    const actions = planAccounts(withDetails("1001", {}), [], {
+      "1001": { goaldyAccountId: "nope" },
+    });
+    expect(actions[0].kind).toBe("refuse");
+  });
+
+  describe("refusals", () => {
+    it("null details", () => {
+      expect(planAccounts(withDetails("1001", null), [], {})).toEqual([
+        {
+          kind: "refuse",
+          buxferId: "1001",
+          reason: "no account details from the internal API",
+        },
+      ]);
+    });
+
+    it("unmapped type", () => {
+      expect(
+        planAccounts(withDetails("1001", { typeName: "Crypto" }), [], {}),
+      ).toEqual([
+        { kind: "refuse", buxferId: "1001", reason: "unmapped type Crypto" },
+      ]);
+    });
+
+    it("duplicate account numbers refuse both", () => {
+      const dup = [
+        ...withDetails("1001", {}),
+        { ...withDetails("1002", {})[0], name: "4821-Other" },
+      ];
+      const actions = planAccounts(dup, [], {});
+      expect(actions).toEqual([
+        {
+          kind: "refuse",
+          buxferId: "1001",
+          reason: "duplicate account number 4821",
+        },
+        {
+          kind: "refuse",
+          buxferId: "1002",
+          reason: "duplicate account number 4821",
+        },
+      ]);
+    });
+
+    it("currency mismatch", () => {
+      const actions = planAccounts(
+        accounts,
+        [g({ id: "G", accountNumber: "1177", type: "investment" })],
+        {},
+      );
+      expect(byId(actions, "1004")).toEqual({
+        kind: "refuse",
+        buxferId: "1004",
+        reason: "currency mismatch: Buxfer USD, Goaldy ILS",
+      });
+    });
+
+    it("type mismatch", () => {
+      const actions = planAccounts(
+        accounts,
+        [g({ id: "G", accountNumber: "4821", type: "savings" })],
+        {},
+      );
+      expect(byId(actions, "1001")).toEqual({
+        kind: "refuse",
+        buxferId: "1001",
+        reason:
+          "type mismatch: Buxfer Checking maps to checking, Goaldy is savings",
+      });
+    });
+
+    it("name match and override are also checked", () => {
+      const byName = planAccounts(
+        withDetails("1006", {}),
+        [
+          g({
+            id: "G",
+            name: "Maple Street flat",
+            type: "real_estate",
+            currency: "USD",
+          }),
+        ],
+        {},
+      );
+      expect(byName[0]).toMatchObject({
+        kind: "refuse",
+        reason: "currency mismatch: Buxfer ILS, Goaldy USD",
+      });
+      const byOverride = planAccounts(
+        withDetails("1006", {}),
+        [g({ id: "G", type: "loan" })],
+        { "1006": { goaldyAccountId: "G" } },
+      );
+      expect(byOverride[0]).toMatchObject({
+        kind: "refuse",
+        reason:
+          "type mismatch: Buxfer House maps to real_estate, Goaldy is loan",
+      });
+    });
+
+    it("a skip override beats a refusal", () => {
+      const actions = planAccounts(withDetails("1001", null), [], {
+        "1001": "skip",
+      });
+      expect(actions).toEqual([{ kind: "skip", buxferId: "1001" }]);
+    });
+  });
+});
+
+describe("ACCOUNT_TYPE_MAP", () => {
+  it("covers the fixture's types", () => {
+    for (const a of accounts) {
+      expect(ACCOUNT_TYPE_MAP[a.details!.typeName]).toBeDefined();
+    }
+  });
+});
+
+describe("accountMapOf", () => {
+  it("composes matched and created ids; skipped and refused are absent", () => {
+    const actions: AccountAction[] = [
+      { kind: "matched-by-number", buxferId: "1", goaldyId: "A" },
+      { kind: "matched-by-name", buxferId: "2", goaldyId: "B" },
+      { kind: "matched-by-override", buxferId: "3", goaldyId: "C" },
+      {
+        kind: "create",
+        buxferId: "4",
+        account: {
+          name: "n",
+          type: "checking",
+          currency: "ILS",
+          institution: null,
+          accountNumber: null,
+        },
+        archived: false,
+      },
+      { kind: "skip", buxferId: "5" },
+      { kind: "refuse", buxferId: "6", reason: "r" },
+    ];
+    const m = accountMapOf(actions, new Map([["4", "D"]]));
+    expect([...m.entries()]).toEqual([
+      ["1", "A"],
+      ["2", "B"],
+      ["3", "C"],
+      ["4", "D"],
+    ]);
+  });
+});
