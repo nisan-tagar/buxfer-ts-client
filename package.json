@@ -9,7 +9,8 @@
     "lint": "prettier --check .",
     "lint:fix": "prettier --write .",
     "extract:rules": "npx ts-node src/rules/runExtractRules.ts",
-    "run:rules": "npx ts-node src/rules/runRuleEngine.ts"
+    "run:rules": "npx ts-node src/rules/runRuleEngine.ts",
+    "etl": "npx ts-node src/etl/cli.ts"
   },
   "repository": {
     "type": "git",

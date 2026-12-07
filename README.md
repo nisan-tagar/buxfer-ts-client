@@ -143,6 +143,14 @@ Edit complete — successful batches: 1, failed: 0
 
 ---
 
+# ETL
+
+`npm run etl -- extract` pulls a full snapshot of your Buxfer account: accounts with their types, tags, every transaction, rules and budgets. They are written as six JSON files to `snapshots/<timestamp>/` (`snapshots/` is gitignored). It reads the whole history by default; pass `--from YYYY-MM-DD` to narrow it, and `--out <dir>` to change the root directory. Credentials come from `BUXFER_EMAIL` / `BUXFER_PASSWORD` in `.env`.
+
+A `load` command that pushes a snapshot into Goaldy will arrive in a later version.
+
+---
+
 # API Client Usage
 
 ```typescript

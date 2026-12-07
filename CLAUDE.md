@@ -15,6 +15,7 @@ npm run lint:fix       # prettier --write .
 npm test               # jest, all *.test.ts — see the live-API caveat below
 npm run extract:rules  # pull Buxfer rules through the internal API → .scrapedrules.json
 npm run run:rules      # apply extracted rules to recent transactions (edits live data)
+npm run etl -- extract  # pull a full Buxfer snapshot → snapshots/<timestamp>/ (whole history; --from, --out)
 ```
 
 Single test file / single test:
