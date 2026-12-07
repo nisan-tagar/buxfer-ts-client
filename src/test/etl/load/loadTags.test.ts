@@ -21,4 +21,18 @@ describe("loadTags", () => {
       loadTags(fakeGoaldyApi(), [{ name: "x", parentPath: "Nope" }]),
     ).rejects.toThrow("tag parent not found: Nope");
   });
+
+  it("resolves parents from the pre-existing tree without re-creating them", async () => {
+    const api = fakeGoaldyApi({
+      tags: [{ id: "tag_1", parentId: null, name: "Food", path: "Food" }],
+    });
+    const r = await loadTags(api, [{ name: "Groceries", parentPath: "food" }]);
+    const creates = api.calls.filter((c) => c.method === "createTag");
+    expect(creates).toHaveLength(1);
+    expect(creates[0].args[0]).toEqual({
+      name: "Groceries",
+      parentId: "tag_1",
+    });
+    expect(r.created).toBe(1);
+  });
 });

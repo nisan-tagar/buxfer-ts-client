@@ -59,7 +59,7 @@ describe("loadBalances", () => {
   it("chunks valuations at 500 and sums", async () => {
     const api = fakeGoaldyApi({ accounts: [acct("V", "loan")] });
     const rows = Array.from({ length: 1100 }, (_, i) => ({
-      asOfDate: `d${i}`,
+      asOfDate: new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10),
       value: i,
     }));
     const r = await loadBalances(api, {
@@ -70,5 +70,30 @@ describe("loadBalances", () => {
       3,
     );
     expect(r.valuations[0].created).toBe(1100);
+  });
+
+  it("investment goes through putBalance on the valuation basis", async () => {
+    const api = fakeGoaldyApi({ accounts: [acct("I", "investment")] });
+    const bal = (value: number) => ({
+      valuations: [],
+      balances: [
+        {
+          goaldyId: "I",
+          asOfDate: "2026-02-01",
+          value,
+          buxferBalance: value,
+          withheldSum: 0,
+        },
+      ],
+    });
+    const r1 = await loadBalances(api, bal(500));
+    expect(r1.balances[0]).toMatchObject({
+      basis: "valuation",
+      outcome: "created",
+    });
+    const r2 = await loadBalances(api, bal(500));
+    expect(r2.balances[0].outcome).toBe("unchanged");
+    const r3 = await loadBalances(api, bal(600));
+    expect(r3.balances[0].outcome).toBe("updated");
   });
 });

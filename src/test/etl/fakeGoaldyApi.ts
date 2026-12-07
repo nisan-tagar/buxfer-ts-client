@@ -37,7 +37,12 @@ export type FakeGoaldyApi = GoaldyApi & {
   failAt?: { method: string; call: number; status: number };
 };
 
-const VALUED_TYPES = new Set(["real_estate", "retirement", "loan"]);
+const VALUED_TYPES = new Set([
+  "investment",
+  "retirement",
+  "real_estate",
+  "loan",
+]);
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function fakeGoaldyApi(
@@ -231,7 +236,7 @@ export function fakeGoaldyApi(
       const hinted = res.transfers.hinted!;
       for (const [group, ids] of groups) {
         if (ids.length !== 2) {
-          hinted.unresolved.push({ group, reason: "not-two-legs" });
+          hinted.unresolved.push({ group, reason: "group-size" });
           continue;
         }
         const [a, b] = ids;
@@ -244,7 +249,7 @@ export function fakeGoaldyApi(
         } else if (
           state.pairs.some((p) => [p.a, p.b].some((x) => x === a || x === b))
         ) {
-          hinted.unresolved.push({ group, reason: "already-paired-elsewhere" });
+          hinted.unresolved.push({ group, reason: "already-paired" });
         } else {
           state.pairs.push({ a, b });
           hinted.linked++;
