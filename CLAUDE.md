@@ -42,6 +42,7 @@ npx jest -t "should create same hash for same transaction"
 - `npm run etl -- extract [--from YYYY-MM-DD] [--out dir]` pulls the whole history by default (no date filter; `numTransactions` from Buxfer is a string and is coerced). It logs in once to the public API and once to the internal API, and writes `snapshots/<ts>.tmp` then renames, so a snapshot is complete or absent. Snapshot content is the owner's real financial data: never paste it into reports or commit it (`snapshots/` is gitignored).
 - `run:rules` skips `set_description` / `remove_words_from_description` actions by default; `-- --allow-description-actions` applies them.
 - `strip-json-comments` must stay on 3.x: later majors are ESM-only and the build emits CommonJS.
+- Running `etl load` / `run` end to end needs a Goaldy reachable at `config.etl.jsonc`'s `baseUrl`, with its bearer token in the env var named by `tokenEnv`. For a local check use `goaldy-app`'s demo ledger on port 3100, never the real ledger or port 3000. Accounts Buxfer no longer lists appear in the dry-run report and must be given a config entry before their rows load. `--reset` is `DELETE /api/data` on the target.
 - `npm run lint` currently reports pre-existing formatting issues in several files (the rule-engine sources and `buxferApiClient.ts` among them), so avoid `lint:fix` on the whole tree unless a reformat is intended — it will produce an unrelated diff.
 
 ## Architecture
