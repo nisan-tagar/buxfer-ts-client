@@ -258,6 +258,7 @@ Licensed under the MIT License. You can use this library for any kind of softwar
 
 # Change Log
 
+1.4.0 ETL load into Goaldy: accounts, tags, transactions with hints, balances, budgets; dry-run and report; BuxferBudget now matches the public API's real shape (numeric ids, tagId, limit as a number, periodSize/periodUnit) — a breaking type change for consumers reading budgets
 1.3.0 Buxfer internal-API client, extract command and snapshots, rules via internal API, run:rules description guard.
 1.2.0 Rule engine, rule scraper, bulk edit support.
 1.0.0 First version.
