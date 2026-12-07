@@ -149,7 +149,7 @@ describe("mapTransactions", () => {
     }
   });
 
-  it("withholds a cross-currency transfer once", () => {
+  it("withholds a cross-currency transfer once per mapped leg", () => {
     expect(byExt(r, 5013)).toEqual([]);
     expect(withheldFor(r, 5013)).toEqual([
       {
@@ -158,7 +158,73 @@ describe("mapTransactions", () => {
         reason: "cross-currency transfer",
         signedAmount: -3963.71,
       },
+      {
+        buxferId: "5013",
+        accountId: "g1004",
+        reason: "cross-currency transfer",
+        signedAmount: 3963.71,
+      },
     ]);
+  });
+
+  describe("withheld two-sided transfers", () => {
+    const row = {
+      id: 9100,
+      status: "pending",
+      description: "p",
+      amount: 50,
+      date: "2024-12-20",
+      type: "transfer",
+      isFutureDated: false,
+      fromAccount: { id: 1001, name: "a" },
+      toAccount: { id: 1002, name: "b" },
+      tags: "",
+      tagNames: [],
+    } as unknown as BuxferTransaction;
+    const only = (map: Map<string, string>) =>
+      run(map, 1000, { ...snapshot, transactions: [row] }).withheld;
+
+    it("records one entry per mapped leg with opposite signs", () => {
+      expect(only(fullMap())).toEqual([
+        {
+          buxferId: "9100",
+          accountId: "g1001",
+          reason: "pending",
+          signedAmount: -50,
+        },
+        {
+          buxferId: "9100",
+          accountId: "g1002",
+          reason: "pending",
+          signedAmount: 50,
+        },
+      ]);
+    });
+
+    it("records one entry when only the to side is mapped", () => {
+      const map = fullMap();
+      map.delete("1001");
+      expect(only(map)).toEqual([
+        {
+          buxferId: "9100",
+          accountId: "g1002",
+          reason: "pending",
+          signedAmount: 50,
+        },
+      ]);
+    });
+
+    it("records one null-account entry when neither side is mapped", () => {
+      const map = new Map<string, string>();
+      expect(only(map)).toEqual([
+        {
+          buxferId: "9100",
+          accountId: null,
+          reason: "pending",
+          signedAmount: -50,
+        },
+      ]);
+    });
   });
 
   it("maps mirrored one-sided transfers as unhinted legs", () => {

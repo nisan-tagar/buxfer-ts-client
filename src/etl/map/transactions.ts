@@ -6,6 +6,7 @@ import { pathsForTagNames, tagPaths } from "./tags";
 
 export interface MappedTransactions {
   batches: IngestItem[][];
+  /** One entry per money leg (a two-sided transfer can have two), not per row. */
   withheld: {
     buxferId: string;
     accountId: string | null;
@@ -75,20 +76,29 @@ function legsOf(trx: BuxferTransaction): Leg[] {
   return [{ buxferAccountId: String(trx.accountId), sign }];
 }
 
+/**
+ * Record a withheld row. `withheld` counts legs, not rows: a two-sided
+ * transfer yields one entry per mapped leg (same buxferId and reason, each leg
+ * with its own account and sign) so every account's moved money is visible;
+ * with no mapped leg there is a single entry with a null account.
+ */
 function withhold(
   ctx: Ctx,
   trx: BuxferTransaction,
   reason: string,
   legs: Leg[] = legsOf(trx),
 ): void {
-  const leg =
-    legs.find((l) => ctx.accountMap.has(l.buxferAccountId)) ?? legs[0];
-  ctx.out.withheld.push({
-    buxferId: String(trx.id),
-    accountId: leg ? (ctx.accountMap.get(leg.buxferAccountId) ?? null) : null,
-    reason,
-    signedAmount: leg ? leg.sign * Math.abs(trx.amount) || 0 : 0,
-  });
+  const mapped = legs.filter((l) => ctx.accountMap.has(l.buxferAccountId));
+  const chosen = mapped.length > 0 ? mapped : legs.slice(0, 1);
+  if (chosen.length === 0) chosen.push({ buxferAccountId: "", sign: 1 });
+  for (const leg of chosen) {
+    ctx.out.withheld.push({
+      buxferId: String(trx.id),
+      accountId: ctx.accountMap.get(leg.buxferAccountId) ?? null,
+      reason,
+      signedAmount: leg.sign * Math.abs(trx.amount) || 0,
+    });
+  }
 }
 
 /** Why a row is not loaded before any mapping, or null to keep it. */
