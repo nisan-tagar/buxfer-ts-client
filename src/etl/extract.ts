@@ -56,8 +56,9 @@ export async function extractSnapshot(
   const apiAccounts = await api.getAccounts();
   const tags = await api.getTags();
   const budgets = await api.getBudgets();
+  const now = deps.now();
   const params = opts.from
-    ? { startDate: opts.from, endDate: format(deps.now(), "yyyy-MM-dd") }
+    ? { startDate: opts.from, endDate: format(now, "yyyy-MM-dd") }
     : undefined;
   const transactions = await api.getAllTransactions(params);
 
@@ -79,7 +80,7 @@ export async function extractSnapshot(
 
   return {
     manifest: {
-      pulledAt: deps.now().toISOString(),
+      pulledAt: now.toISOString(),
       range: opts.from ? { from: opts.from } : null,
       counts: {
         accounts: accounts.length,

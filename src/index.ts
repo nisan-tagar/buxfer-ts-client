@@ -15,7 +15,9 @@ export {
   GetTransactionsQueryParameters,
 } from "./interface";
 
-export { BuxferApiClient } from "./client/buxferApiClient";
+export { BuxferApiClient, BuxferPagingError } from "./client/buxferApiClient";
+export { ApixLoginError } from "./apix/session";
+export { ApixRequestError } from "./apix/get";
 export { extractRules } from "./apix/rules";
 /** @deprecated Use extractRules. */
 export const scrapeAllRules = extractRules;

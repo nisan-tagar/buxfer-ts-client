@@ -106,7 +106,7 @@ Mapping is pure and tested from fixtures; I/O lives at the edges. `src/index.ts`
 
 ### 5.2 Stage 1: extract
 
-1. Public API login; pull `accounts`, `tags`, `budgets`, then `transactions` with no date filter unless `--from`: page from 1 until the collected count reaches `Number(numTransactions)`, dedupe by Buxfer `id`, and if the final count disagrees with `numTransactions` (a transaction landed mid-pull) re-pull once; still disagreeing → fail the extract.
+1. Public API login; pull `accounts`, `tags`, `budgets`, then `transactions` with no date filter unless `--from`: page from 1, reading `Number(numTransactions)` on **every** page; a later page whose total differs from page 1's, or a final deduped count that differs from the total, means a transaction landed mid-pull: re-pull once from page 1, and if it happens again fail the extract naming both figures (a page that adds no new ids also ends the attempt, so a misbehaving `page` parameter cannot loop). Comparing only the first page's total was found insufficient at final review: dedupe absorbs a shifted row and the counts agree while a row is missing.
 2. `apix` session login; `GET /apix/accounts` and `GET /apix/rules` (both paged by `navStart`/`listSize` as returned; `listSize` is not honoured as a request parameter, page until `numTotalItems`).
 3. Merge: `accounts.json` = public API account + `{ typeName, type, sectionName, status, bank }` from `apix` by id. Currency from the public API (explicit `ILS`); `apix` returns `null` for default-currency accounts.
 4. Write to `snapshots/<ISO timestamp>.tmp/`, then rename to `snapshots/<ISO timestamp>/`. A snapshot is complete or absent.

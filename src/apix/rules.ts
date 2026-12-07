@@ -6,13 +6,9 @@ import {
   RuleFilterField,
   RuleFilterOperator,
 } from "../interface";
-import {
-  ApixHttp,
-  APIX_BASE_URL,
-  APIX_USER_AGENT,
-  axiosApixHttp,
-} from "./http";
-import { ApixPage, fetchAllItems } from "./paging";
+import { apixGetPage } from "./get";
+import { ApixHttp, axiosApixHttp } from "./http";
+import { fetchAllItems } from "./paging";
 import { loginWebSession, WebSession } from "./session";
 
 export interface ApixRuleFilter {
@@ -137,19 +133,9 @@ export async function fetchRules(
   session: WebSession,
   http: ApixHttp,
 ): Promise<BuxferRule[]> {
-  const items = await fetchAllItems<ApixRule>(async (navStart) => {
-    const res = await http.get<ApixPage<ApixRule>>(
-      `${APIX_BASE_URL}/apix/rules?navStart=${navStart}`,
-      {
-        headers: {
-          cookie: session.cookie,
-          accept: "application/json",
-          "user-agent": APIX_USER_AGENT,
-        },
-      },
-    );
-    return res.data;
-  });
+  const items = await fetchAllItems<ApixRule>((navStart) =>
+    apixGetPage<ApixRule>(session, http, `/apix/rules?navStart=${navStart}`),
+  );
   return items.map((rule) => mapApixRule(rule));
 }
 

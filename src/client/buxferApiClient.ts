@@ -91,9 +91,12 @@ export class BuxferPagingError extends Error {
   constructor(
     public expected: number,
     public received: number,
+    public claimed?: number,
   ) {
     super(
-      `Buxfer transactions paging mismatch: expected ${expected} transactions, received ${received}`,
+      claimed === undefined
+        ? `Buxfer transactions paging mismatch: expected ${expected} transactions, received ${received}`
+        : `Buxfer transactions paging mismatch: expected ${expected} transactions, received a page claiming ${claimed}`,
     );
     this.name = "BuxferPagingError";
   }
@@ -400,30 +403,41 @@ export class BuxferApiClient {
     queryParams?: Record<string, any>,
   ): Promise<BuxferTransaction[]> {
     let expected = 0;
+    let claimed: number | undefined;
     let collected = new Map<number, BuxferTransaction>();
     for (let attempt = 0; attempt < 2; attempt++) {
       collected = new Map();
+      claimed = undefined;
       let page = 1;
       do {
         const result = await this.getTransactionsPage(queryParams, page);
+        const total = Number(result.numTransactions);
         if (page === 1) {
-          expected = result.numTransactions;
+          expected = total;
+        } else if (total !== expected) {
+          // A transaction landed mid-pull; this attempt is unreliable.
+          claimed = total;
+          break;
         }
         if (result.transactions.length === 0) {
           break;
         }
+        const before = collected.size;
         for (const trx of result.transactions) {
           if (!collected.has(trx.id as number)) {
             collected.set(trx.id as number, trx);
           }
         }
+        if (collected.size === before) {
+          break; // no progress: Buxfer is not honouring `page`
+        }
         page++;
       } while (collected.size < expected);
-      if (collected.size === expected) {
+      if (claimed === undefined && collected.size === expected) {
         return [...collected.values()];
       }
     }
-    throw new BuxferPagingError(expected, collected.size);
+    throw new BuxferPagingError(expected, collected.size, claimed);
   }
 
   /**

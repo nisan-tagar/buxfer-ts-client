@@ -38,7 +38,7 @@ async function main() {
   const endDate = format(new Date(), BUXFER_DATE_FORMAT);
   const startDate = format(subDays(new Date(), daysBack), BUXFER_DATE_FORMAT);
 
-  // Load rules from the scraped rules file
+  // Load rules from the extracted rules file
   const rulesFile = path.resolve(
     process.cwd(),
     engineCfg.rulesFile ??

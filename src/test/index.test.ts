@@ -26,6 +26,9 @@ describe("package entry point", () => {
       "readSnapshot",
       "resolveSnapshotDir",
       "extractRules",
+      "BuxferPagingError",
+      "ApixLoginError",
+      "ApixRequestError",
     ]) {
       expect(typeof entryPoint[n]).toBe("function");
     }

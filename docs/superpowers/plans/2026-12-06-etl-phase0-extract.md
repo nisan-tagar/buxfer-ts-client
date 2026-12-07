@@ -293,7 +293,7 @@ it("exports extractRules and keeps scrapeAllRules as a deprecated alias of it", 
   constructor(email: string, password: string, http: AxiosInstance = axios)   // third optional parameter; all requests go through `http.request`
   async getAllTransactions(queryParams?: Record<string, any>): Promise<BuxferTransaction[]>;
   ```
-  `getAllTransactions`: page from 1 while collected < `Number(numTransactions)`, stop on an empty page, dedupe by `id`; if the deduped count ≠ `Number(numTransactions)` of the first page, repeat the whole pull once; still unequal → throw `BuxferPagingError`.
+  `getAllTransactions`: page from 1 while collected < `Number(numTransactions)`, stop on an empty page, dedupe by `id`; if the deduped count ≠ `Number(numTransactions)` of the first page, repeat the whole pull once; still unequal → throw `BuxferPagingError`. Amended after final review: every page's total is compared with page 1's, and a page adding no new ids ends the attempt (see spec §5.2).
 
 - [ ] **Step 1: Write the failing tests**, with a helper `src/test/fakeAxios.ts`: `fakeAxios({ transactions: pages })` returns an object with `request(config)` (answers the `login` endpoint with `{ data: { response: { token: "t" } } }` and the N-th `transactions` request with `{ data: { response: pages[N-1] } }`), `calls` (every config, with its `params`), and `pagesRequested(endpoint): number[]`; plus `rows(from, to)` building `{ id, description: "r", date: "2026-01-01", amount: 1, accountId: 1, type: "expense", status: "cleared" }` for ids `from..to` inclusive and `range(from, to)`.
 

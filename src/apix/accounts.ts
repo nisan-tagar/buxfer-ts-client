@@ -1,5 +1,6 @@
-import { ApixHttp, APIX_BASE_URL, APIX_USER_AGENT } from "./http";
-import { ApixPage, fetchAllItems } from "./paging";
+import { apixGetPage } from "./get";
+import { ApixHttp } from "./http";
+import { fetchAllItems } from "./paging";
 import { WebSession } from "./session";
 
 export interface BuxferAccountDetails {
@@ -26,19 +27,13 @@ export async function fetchAccountDetails(
   session: WebSession,
   http: ApixHttp,
 ): Promise<BuxferAccountDetails[]> {
-  const items = await fetchAllItems<RawAccount>(async (navStart) => {
-    const res = await http.get<ApixPage<RawAccount>>(
-      `${APIX_BASE_URL}/apix/accounts?navStart=${navStart}`,
-      {
-        headers: {
-          cookie: session.cookie,
-          accept: "application/json",
-          "user-agent": APIX_USER_AGENT,
-        },
-      },
-    );
-    return res.data;
-  });
+  const items = await fetchAllItems<RawAccount>((navStart) =>
+    apixGetPage<RawAccount>(
+      session,
+      http,
+      `/apix/accounts?navStart=${navStart}`,
+    ),
+  );
   return items.map((a) => ({
     id: a.id,
     type: a.type,

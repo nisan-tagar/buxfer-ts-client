@@ -64,6 +64,8 @@ Create a `config.rules.jsonc` file in the project root (it is gitignored). A ful
 }
 ```
 
+The old key `scraper.outputFile` is still read.
+
 ### `engine.queryParameters` supported keys
 
 These map directly to [Buxfer GET /transactions](https://www.buxfer.com/help/api#transactions) query parameters:
@@ -81,8 +83,6 @@ These map directly to [Buxfer GET /transactions](https://www.buxfer.com/help/api
 # Rule Engine
 
 The rule engine applies your Buxfer rules to transactions fetched from the API and commits the changes back via `transaction_edit`.
-
-The old key `scraper.outputFile` is still read.
 
 ## Extract your rules
 
@@ -169,6 +169,9 @@ const tags = await client.getTags();
 // Getting last 100 transactions
 const transactions = await client.getTransactions();
 
+// Getting the whole history (pages until Buxfer's count is reached)
+const all = await client.getAllTransactions();
+
 // Getting transactions by date range and tag
 const queryParams = new GetTransactionsQueryParameters();
 queryParams.startDate = "2024-01-01";
@@ -193,6 +196,8 @@ await client.editTransactionBulks([{ ...mockTrx, id: 12345, tags: "salary" }]);
 // Delete a transaction
 await client.deleteTransaction("12345");
 ```
+
+`getAllTransactions` throws `BuxferPagingError` when Buxfer's transaction count cannot be reconciled.
 
 ---
 
