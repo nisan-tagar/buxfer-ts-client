@@ -893,6 +893,20 @@
   {
     "id": 5060,
     "status": "cleared",
+    "description": "meadow fund yield",
+    "amount": 123.45,
+    "accountId": 1007,
+    "accountName": "Retirement pot",
+    "date": "2026-10-27",
+    "type": "income",
+    "isPending": false,
+    "isFutureDated": false,
+    "tags": "",
+    "tagNames": []
+  },
+  {
+    "id": 5061,
+    "status": "cleared",
     "description": "ember depot",
     "amount": 3756.97,
     "accountId": 1001,

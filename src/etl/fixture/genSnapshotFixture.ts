@@ -273,6 +273,10 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
     );
   }
 
+  // Pension yield: a plain row in a valued account (a valuation observation).
+  // Fixed amount and a date after every other row, so no id or PRNG draw moves.
+  add(base(pension, "income", "meadow fund yield", 1030, 123.45));
+
   const transactions = rows
     .map((r, i) => ({ r, i }))
     .sort((x, y) =>

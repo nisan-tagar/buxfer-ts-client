@@ -102,7 +102,7 @@ describe("mapTransactions", () => {
         signedAmount: -1678.77,
       },
     ]);
-    expect(withheldFor(r, 5060)[0]).toMatchObject({
+    expect(withheldFor(r, 5061)[0]).toMatchObject({
       reason: "future-dated",
       signedAmount: -3756.97,
     });
@@ -118,7 +118,7 @@ describe("mapTransactions", () => {
         signedAmount: 878.57,
       },
     ]);
-    for (const id of [5020, 5060, 5021, 5017]) {
+    for (const id of [5020, 5061, 5021, 5017]) {
       expect(byExt(r, id)).toEqual([]);
     }
   });
@@ -302,6 +302,7 @@ describe("mapTransactions", () => {
     expect(r.observations.get("g1007")).toEqual([
       { date: "2024-01-02", signedAmount: 2505.95 },
       { date: "2024-11-03", signedAmount: -162.35 },
+      { date: "2026-10-27", signedAmount: 123.45 },
     ]);
     expect(r.observations.get("g1005")).toEqual([
       { date: "2024-01-03", signedAmount: 1144.16 },
@@ -491,5 +492,71 @@ describe("mapTransactions", () => {
       currency: "EUR",
       amount: -10,
     });
+  });
+
+  it("observes a plain income row of a valued account beside its transfer inflow", () => {
+    const base = {
+      status: "cleared",
+      description: "d",
+      isFutureDated: false,
+      tags: "",
+      tagNames: [],
+    };
+    const snap = {
+      manifest: {},
+      accounts: [{ id: 7, currency: "ILS", balance: 1100 }],
+      transactions: [
+        {
+          ...base,
+          id: 1,
+          amount: 1000,
+          date: "2024-01-01",
+          type: "transfer",
+          toAccount: { id: 7, name: "p" },
+        },
+        {
+          ...base,
+          id: 2,
+          amount: 100,
+          date: "2024-06-01",
+          type: "income",
+          accountId: 7,
+        },
+      ],
+    } as unknown as Snapshot;
+    const res = mapTransactions(
+      snap,
+      new Map([["7", "gp"]]),
+      new Map([["gp", "retirement"]]),
+      tags,
+      { batchSize: 10 },
+    );
+    expect(res.observations.get("gp")).toEqual([
+      { date: "2024-01-01", signedAmount: 1000 },
+      { date: "2024-06-01", signedAmount: 100 },
+    ]);
+  });
+
+  it("withholds a cross-currency transfer even when the other side is skipped", () => {
+    const map = fullMap();
+    map.delete("1004");
+    const res = run(map);
+    expect(byExt(res, 5013)).toEqual([]);
+    expect(withheldFor(res, 5013)).toEqual([
+      {
+        buxferId: "5013",
+        accountId: "g1001",
+        reason: "cross-currency transfer",
+        signedAmount: -3963.71,
+      },
+    ]);
+  });
+
+  it("keeps the one-sided leg of a same-currency transfer whose other side is skipped", () => {
+    const map = fullMap();
+    map.delete("1002");
+    const res = run(map);
+    expect(byExt(res, 5009)).toHaveLength(1);
+    expect(withheldFor(res, 5009)).toEqual([]);
   });
 });

@@ -62,6 +62,25 @@ describe("valuationSeries", () => {
   });
 });
 
+describe("valuationSeries with a plain row", () => {
+  it("includes an income row beside an inflow", () => {
+    expect(
+      valuationSeries(
+        1100,
+        [
+          { date: "2024-01-01", signedAmount: 1000 },
+          { date: "2024-06-01", signedAmount: 100 },
+        ],
+        "2024-12-01",
+      ),
+    ).toEqual([
+      { asOfDate: "2024-01-01", value: 1000 },
+      { asOfDate: "2024-06-01", value: 1100 },
+      { asOfDate: "2024-12-01", value: 1100 },
+    ]);
+  });
+});
+
 describe("ledgerFigure", () => {
   it("is Buxfer's balance, whatever was withheld", () => {
     expect(ledgerFigure(100)).toBe(100);

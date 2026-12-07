@@ -192,6 +192,7 @@ function plainItem(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
     item.investment_type = rule.investmentType;
   }
   ctx.built.push({ item, buxferId: String(trx.id) });
+  record(ctx, leg.buxferAccountId, trx.date, item.amount);
 }
 
 function oneSidedTransfer(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
@@ -227,11 +228,12 @@ function twoSidedTransfer(ctx: Ctx, trx: BuxferTransaction, legs: Leg[]): void {
     return withhold(ctx, trx, unloadedReason(ctx, legs));
   }
   const currencies = legs.map((l) => ctx.currencyOf.get(l.buxferAccountId));
-  if (mapped.length === 2) {
-    if (currencies.some((c) => !c)) return withhold(ctx, trx, "no currency");
-    if (currencies[0] !== currencies[1]) {
-      return withhold(ctx, trx, "cross-currency transfer");
-    }
+  if (mapped.length === 2 && currencies.some((c) => !c)) {
+    return withhold(ctx, trx, "no currency");
+  }
+  // Both currencies known (mapped or not): a mismatch is withheld (spec §7).
+  if (currencies[0] && currencies[1] && currencies[0] !== currencies[1]) {
+    return withhold(ctx, trx, "cross-currency transfer");
   }
   const common = commonFields(ctx, trx);
   for (const leg of mapped) {
