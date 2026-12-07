@@ -24,6 +24,7 @@ export async function executeAccountPlan(
   const report: LoadReport["accounts"] = {
     matchedByNumber: 0,
     matchedByName: 0,
+    matchedByOverride: 0,
     created: 0,
     skipped: 0,
     refused: [],
@@ -46,6 +47,7 @@ export async function executeAccountPlan(
         report.matchedByName++;
         break;
       case "matched-by-override":
+        report.matchedByOverride++;
         break;
       case "create": {
         const acc = await api.createAccount(a.account);

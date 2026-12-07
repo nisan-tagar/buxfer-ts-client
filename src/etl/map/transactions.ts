@@ -2,7 +2,7 @@ import { IngestItem } from "../goaldy/api";
 import { Snapshot } from "../snapshot";
 import { BuxferTransaction } from "../../interface";
 import { absentAccounts, moneymanJoinSplit } from "./accounts";
-import { pathsForTagNames, tagPaths } from "./tags";
+import { isMarkerTag, pathsForTagNames, tagPaths } from "./tags";
 
 export interface MappedTransactions {
   batches: IngestItem[][];
@@ -17,7 +17,6 @@ export interface MappedTransactions {
   untaggedAmbiguous: number;
 }
 
-const MARKER_TAG = "added-by-moneyman-etl";
 const VALUED_TYPES = new Set(["real_estate", "retirement", "loan"]);
 const LEDGER_TYPES = new Set(["checking", "savings", "credit"]);
 
@@ -123,7 +122,7 @@ function classifyRow(trx: BuxferTransaction): string | null {
 /** Fields shared by every item of a row; counts ambiguous tags once. */
 function commonFields(ctx: Ctx, trx: BuxferTransaction) {
   const names = trx.tagNames ?? [];
-  const moneyman = names.includes(MARKER_TAG);
+  const moneyman = names.some(isMarkerTag);
   const split = moneyman
     ? moneymanJoinSplit(trx.description ?? "")
     : { description: trx.description ?? "", notes: null };

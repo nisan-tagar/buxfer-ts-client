@@ -4,7 +4,12 @@ import { GoaldyApi, GoaldyTag } from "../goaldy/api";
 import { absentAccounts, AccountAction, planAccounts } from "../map/accounts";
 import { balancePlan } from "../map/balances";
 import { mapBudgets } from "../map/budgets";
-import { normalizeTagPath, planTagTree, tagPaths } from "../map/tags";
+import {
+  isMarkerTag,
+  normalizeTagPath,
+  planTagTree,
+  tagPaths,
+} from "../map/tags";
 import { mapTransactions } from "../map/transactions";
 import { Snapshot } from "../snapshot";
 import { loadBalances } from "./loadBalances";
@@ -23,7 +28,6 @@ export interface LoadOptions {
 }
 
 const BATCH_SIZE = 500;
-const MARKER_TAG = "added-by-moneyman-etl"; // loadTags never creates it
 const round2 = (n: number) => Math.round(n * 100) / 100 + 0;
 
 function describeAction(a: AccountAction): string {
@@ -96,6 +100,7 @@ export async function loadSnapshot(
     accountsReport = {
       matchedByNumber: 0,
       matchedByName: 0,
+      matchedByOverride: 0,
       created: 0,
       skipped: 0,
       refused: [],
@@ -127,7 +132,9 @@ export async function loadSnapshot(
       }
       if (a.kind === "matched-by-number") accountsReport.matchedByNumber++;
       else if (a.kind === "matched-by-name") accountsReport.matchedByName++;
-      else if (a.kind === "skip") accountsReport.skipped++;
+      else if (a.kind === "matched-by-override") {
+        accountsReport.matchedByOverride++;
+      } else if (a.kind === "skip") accountsReport.skipped++;
       else if (a.kind === "create") {
         accountsReport.created++;
         const id = `dry:${a.buxferId}`;
@@ -155,9 +162,7 @@ export async function loadSnapshot(
     const idByPath = new Map(
       existing.map((t) => [normalizeTagPath(t.path), t.id]),
     );
-    const toCreate = tagPlan.filter(
-      (e) => e.name.trim().toLowerCase() !== MARKER_TAG,
-    );
+    const toCreate = tagPlan.filter((e) => !isMarkerTag(e.name));
     for (const e of toCreate) {
       const path =
         e.parentPath === null ? e.name : `${e.parentPath} / ${e.name}`;

@@ -559,4 +559,25 @@ describe("mapTransactions", () => {
     expect(byExt(res, 5009)).toHaveLength(1);
     expect(withheldFor(res, 5009)).toEqual([]);
   });
+
+  it("treats a differently-cased marker tag as the marker", () => {
+    const row = {
+      id: 9003,
+      status: "cleared",
+      description: "shop | the note",
+      amount: 10,
+      date: "2024-01-01",
+      type: "expense",
+      isFutureDated: false,
+      tags: "",
+      tagNames: ["Added-By-Moneyman-ETL"],
+      accountId: 1001,
+    } as unknown as BuxferTransaction;
+    const res = run(fullMap(), 1000, { ...snapshot, transactions: [row] });
+    expect(items(res)[0]).toMatchObject({
+      description: "shop",
+      notes: "the note",
+    });
+    expect(items(res)[0].tags).toBeUndefined();
+  });
 });

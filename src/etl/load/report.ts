@@ -5,6 +5,7 @@ export interface LoadReport {
   accounts: {
     matchedByNumber: number;
     matchedByName: number;
+    matchedByOverride: number;
     created: number;
     skipped: number;
     refused: { buxferId: string; reason: string }[];
@@ -59,6 +60,7 @@ export function renderReport(r: LoadReport): string {
     "Accounts",
     `  matched by number: ${a.matchedByNumber}`,
     `  matched by name: ${a.matchedByName}`,
+    `  matched by override: ${a.matchedByOverride}`,
     `  created: ${a.created}`,
     `  skipped: ${a.skipped}`,
     `  refused: ${a.refused.length}`,

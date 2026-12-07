@@ -434,6 +434,10 @@ describe("absentAccounts", () => {
     ]);
   });
 
+  it("skips a non-transfer row without an account id", () => {
+    expect(absentAccounts(snap([trx({ accountName: "orphan" })]))).toEqual([]);
+  });
+
   it("gives a null name when no row names the account", () => {
     expect(absentAccounts(snap([trx({ accountId: 9 })]))).toEqual([
       { id: "9", name: null, rows: 1 },

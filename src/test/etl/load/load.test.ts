@@ -106,6 +106,24 @@ describe("loadSnapshot", () => {
     expect(api.calls[0].method).toBe("deleteFinancialData");
   });
 
+  it("the fake reset wipes accounts and tags", async () => {
+    const api = fakeGoaldyApi({
+      accounts: [
+        {
+          id: "old",
+          name: "Old",
+          type: "checking",
+          currency: "ILS",
+          accountNumber: null,
+          isClosed: false,
+        },
+      ],
+    });
+    await api.deleteFinancialData();
+    expect(api.state.accounts).toEqual([]);
+    expect(api.state.tags).toEqual([]);
+  });
+
   it("a refuse action aborts before any write", async () => {
     const api = fakeGoaldyApi({
       accounts: [

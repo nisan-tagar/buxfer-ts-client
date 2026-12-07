@@ -53,6 +53,7 @@ describe("executeAccountPlan", () => {
       },
       { kind: "matched-by-number", buxferId: "3", goaldyId: "g1" },
       { kind: "skip", buxferId: "4" },
+      { kind: "matched-by-override", buxferId: "5", goaldyId: "g1" },
     ];
     const { map, report } = await executeAccountPlan(api, actions);
     expect(map.get("1")).toBe("acc_2");
@@ -63,6 +64,7 @@ describe("executeAccountPlan", () => {
     expect(report).toEqual({
       matchedByNumber: 1,
       matchedByName: 1,
+      matchedByOverride: 1,
       created: 1,
       skipped: 1,
       refused: [],

@@ -2,7 +2,12 @@ import { SnapshotTag } from "../snapshot";
 import { GoaldyTag } from "../goaldy/api";
 
 const SEP = " / ";
-const MARKER_TAG = "added-by-moneyman-etl";
+export const MARKER_TAG = "added-by-moneyman-etl";
+
+/** True for the moneyman marker tag, whatever its case or padding. */
+export function isMarkerTag(name: string): boolean {
+  return name.trim().toLowerCase() === MARKER_TAG;
+}
 
 export interface TagPaths {
   byId: Map<string, string>;
@@ -77,7 +82,7 @@ export function pathsForTagNames(
     unknown: [] as string[],
   };
   for (const name of new Set(names)) {
-    if (name.toLowerCase() === MARKER_TAG) continue;
+    if (isMarkerTag(name)) continue;
     const found = paths.byName.get(name) ?? [];
     if (found.length === 1) out.paths.push(found[0]);
     else if (found.length > 1) out.ambiguous.push(name);

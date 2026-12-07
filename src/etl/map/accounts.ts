@@ -84,7 +84,9 @@ export function absentAccounts(snapshot: Snapshot): AbsentAccount[] {
       if (t.fromAccount) note(t.fromAccount.id, t.fromAccount.name);
       if (t.toAccount) note(t.toAccount.id, t.toAccount.name);
     } else {
-      note(t.accountId, t.accountName);
+      if (t.accountId !== undefined && t.accountId !== null) {
+        note(t.accountId, t.accountName);
+      }
     }
   }
   return [...seen.entries()]

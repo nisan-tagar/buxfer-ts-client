@@ -333,6 +333,9 @@ export function fakeGoaldyApi(
     async deleteFinancialData() {
       enter("deleteFinancialData", []);
       state.transactions.clear();
+      state.accounts = [];
+      state.archived.clear();
+      state.tags = [];
       state.pairs = [];
       state.valuations.clear();
       state.budgets.clear();

@@ -11,6 +11,7 @@ const report: LoadReport = {
   accounts: {
     matchedByNumber: 1,
     matchedByName: 2,
+    matchedByOverride: 12,
     created: 3,
     skipped: 4,
     refused: [{ buxferId: "77", reason: "bad type" }],
@@ -54,6 +55,7 @@ const report: LoadReport = {
 describe("report", () => {
   it("renders every section with counts, without ANSI", () => {
     const s = renderReport(report);
+    expect(s).toContain("matched by override: 12");
     for (const h of [
       "Accounts",
       "Tags",

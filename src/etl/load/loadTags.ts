@@ -1,7 +1,5 @@
 import { GoaldyApi, GoaldyTag } from "../goaldy/api";
-import { normalizeTagPath } from "../map/tags";
-
-const MARKER_TAG = "added-by-moneyman-etl";
+import { isMarkerTag, normalizeTagPath } from "../map/tags";
 
 export async function loadTags(
   api: GoaldyApi,
@@ -11,7 +9,7 @@ export async function loadTags(
   for (const t of await api.tagTree()) ids.set(normalizeTagPath(t.path), t.id);
   let created = 0;
   for (const entry of plan) {
-    if (entry.name.trim().toLowerCase() === MARKER_TAG) continue;
+    if (isMarkerTag(entry.name)) continue;
     let parentId: string | null = null;
     if (entry.parentPath !== null) {
       const found = ids.get(normalizeTagPath(entry.parentPath));
