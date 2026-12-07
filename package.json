@@ -11,7 +11,8 @@
     "extract:rules": "npx ts-node src/rules/runExtractRules.ts",
     "run:rules": "npx ts-node src/rules/runRuleEngine.ts",
     "etl": "npx ts-node src/etl/cli.ts",
-    "fixture:snapshot": "npx ts-node scripts/gen-snapshot-fixture.ts"
+    "fixture:snapshot": "npx ts-node scripts/gen-snapshot-fixture.ts",
+    "goaldy:types": "npx ts-node scripts/goaldy-types.ts"
   },
   "repository": {
     "type": "git",
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@types/jest": "^29.5.12",
     "jest": "^29.7.0",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.5.3",
     "ts-jest": "^29.1.2",
     "ts-node": "^10.9.2",
