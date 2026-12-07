@@ -27,6 +27,9 @@ export async function executeAccountPlan(
     created: 0,
     skipped: 0,
     refused: [],
+    warnings: actions.flatMap((a) =>
+      "warning" in a && a.warning !== undefined ? [a.warning] : [],
+    ),
   };
   const created = new Map<string, string>();
   for (const a of actions) {

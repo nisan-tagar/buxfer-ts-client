@@ -220,24 +220,70 @@ describe("planAccounts", () => {
       ]);
     });
 
-    it("duplicate account numbers refuse both", () => {
-      const dup = [
+    describe("a number shared by several accounts", () => {
+      const shared = (): SnapshotAccount[] => [
         ...withDetails("1001", {}),
         { ...withDetails("1002", {})[0], name: "4821-Other" },
       ];
-      const actions = planAccounts(dup, [], {});
-      expect(actions).toEqual([
-        {
-          kind: "refuse",
+      const warn = (id: string) =>
+        `duplicate account number 4821 ignored for ${id}`;
+
+      it("creates both without a number and warns", () => {
+        const actions = planAccounts(shared(), [], {});
+        for (const id of ["1001", "1002"]) {
+          const a = byId(actions, id);
+          expect(a.kind).toBe("create");
+          if (a.kind !== "create") throw new Error("unreachable");
+          expect(a.account.accountNumber).toBeNull();
+          expect(a.warning).toBe(warn(id));
+        }
+      });
+
+      it("matches by name without patching the number, and warns", () => {
+        const actions = planAccounts(
+          shared(),
+          [
+            g({ id: "N", name: "other", accountNumber: "4821" }),
+            g({ id: "M", name: "4821-alder bank everyday" }),
+          ],
+          {},
+        );
+        expect(byId(actions, "1001")).toEqual({
+          kind: "matched-by-name",
           buxferId: "1001",
-          reason: "duplicate account number 4821",
-        },
-        {
-          kind: "refuse",
-          buxferId: "1002",
-          reason: "duplicate account number 4821",
-        },
-      ]);
+          goaldyId: "M",
+          warning: warn("1001"),
+        });
+      });
+
+      it("a third account with a unique number still matches by number", () => {
+        const actions = planAccounts(
+          [...shared(), ...withDetails("1004", {})],
+          [
+            g({
+              id: "U",
+              accountNumber: "1177",
+              type: "investment",
+              currency: "USD",
+            }),
+          ],
+          {},
+        );
+        const a = byId(actions, "1004");
+        expect(a.kind).toBe("matched-by-number");
+        expect("warning" in a).toBe(false);
+      });
+
+      it("an overridden account sharing the prefix leaves the other unique", () => {
+        const actions = planAccounts(shared(), [g({ id: "G" })], {
+          "1002": { goaldyAccountId: "G" },
+        });
+        const a = byId(actions, "1001");
+        expect(a.kind).toBe("create");
+        if (a.kind !== "create") throw new Error("unreachable");
+        expect(a.account.accountNumber).toBe("4821");
+        expect("warning" in a).toBe(false);
+      });
     });
 
     it("currency mismatch", () => {

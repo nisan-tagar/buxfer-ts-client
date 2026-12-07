@@ -82,12 +82,17 @@ export async function loadSnapshot(
       created: 0,
       skipped: 0,
       refused: [],
+      warnings: [],
     };
     accountMap = new Map();
     for (const g of goaldyAccounts) goaldyTypeOf.set(g.id, g.type);
     log("Account resolution");
     for (const a of actions) {
       log(`  ${nameOf.get(a.buxferId)} -> ${describeAction(a)}`);
+      if ("warning" in a && a.warning !== undefined) {
+        accountsReport.warnings.push(a.warning);
+        log(`  warning: ${a.warning}`);
+      }
       if (a.kind === "matched-by-number") accountsReport.matchedByNumber++;
       else if (a.kind === "matched-by-name") accountsReport.matchedByName++;
       else if (a.kind === "skip") accountsReport.skipped++;

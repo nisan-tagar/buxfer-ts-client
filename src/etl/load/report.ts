@@ -8,6 +8,7 @@ export interface LoadReport {
     created: number;
     skipped: number;
     refused: { buxferId: string; reason: string }[];
+    warnings: string[];
   };
   tags: { created: number };
   transactions: {
@@ -60,6 +61,7 @@ export function renderReport(r: LoadReport): string {
     `  refused: ${a.refused.length}`,
   );
   for (const f of a.refused) lines.push(`    ${f.buxferId}: ${f.reason}`);
+  for (const w of a.warnings) lines.push(`  warning: ${w}`);
   lines.push("", "Tags", `  created: ${r.tags.created}`);
   lines.push(
     "",

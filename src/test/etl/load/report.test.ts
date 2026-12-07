@@ -14,6 +14,7 @@ const report: LoadReport = {
     created: 3,
     skipped: 4,
     refused: [{ buxferId: "77", reason: "bad type" }],
+    warnings: ["duplicate account number 4821 ignored for 78"],
   },
   tags: { created: 5 },
   transactions: {
@@ -67,6 +68,7 @@ describe("report", () => {
       "matched by number: 1",
       "created: 3",
       "77: bad type",
+      "warning: duplicate account number 4821 ignored for 78",
       "created: 5",
       "#8: boom",
       "no-account: 2",

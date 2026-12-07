@@ -166,7 +166,7 @@ A load ends with one report (stdout, and `report.json` beside the snapshot): acc
 
 **Account type** (`apix.typeName` → Goaldy): Checking→`checking`, Savings→`savings`, Credit card→`credit`, Investment→`investment`, Loan→`loan`, House→`real_estate`, Pension→`retirement`. Anything else → refused (D8).
 
-**Account number**: the leading digit run of the Buxfer name, at least 4 digits, kept as a string (`057310-Example Bank Everyday` → `"057310"`); none → `null`. The owner's names follow moneyman's `<number>-<bank> <label>` convention, so this should equal the number moneyman writes to Goaldy; the `--dry-run` resolution table is where that is confirmed.
+**Account number**: the leading digit run of the Buxfer name, at least 4 digits, kept as a string (`057310-Example Bank Everyday` → `"057310"`); none → `null`. The owner's names follow moneyman's `<number>-<bank> <label>` convention, so this should equal the number moneyman writes to Goaldy; the `--dry-run` resolution table is where that is confirmed. A number shared by two or more non-overridden snapshot accounts (a bank prefix, not an identifier) is ignored for each of them: no number match, `accountNumber: null` on a created account, no number patch on a name match, and a `duplicate account number <n> ignored for <buxferId>` warning in the report.
 
 **Transaction** (Buxfer GET → Goaldy ingest item). `account_id` = resolved Goaldy id of `accountId` (or of the from/to account for transfer legs); `date` as is; `currency` = the account's currency; `description` as is; `external_id` = Buxfer `id`; `source` = `"buxfer"`; `status` = `cleared`; `tags` = paths of `tagNames` (empty → field omitted).
 

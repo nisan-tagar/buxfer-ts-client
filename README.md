@@ -169,7 +169,7 @@ npm run etl -- run [--from YYYY-MM-DD] [--out snapshots] [same flags]   # extrac
 }
 ```
 
-Steps, in order: (reset), resolve accounts (matched by account number, then name, else created; any refusal aborts before the first write), tag tree, transactions, balances, budgets. Re-running is idempotent: existing transactions are skipped, balances and budgets report `unchanged`.
+Steps, in order: (reset), resolve accounts (matched by account number, then name, else created; any refusal aborts before the first write; an account number shared by several accounts is ignored for those accounts, with a warning), tag tree, transactions, balances, budgets. Re-running is idempotent: existing transactions are skipped, balances and budgets report `unchanged`.
 
 - `--dry-run` performs only reads, prints the account resolution table, tags to create, planned batches, withheld rows per reason and, per ledger account, `Buxfer balance / loaded sum (= value) / withheld sum`, then the planned report under a `DRY RUN` banner. Nothing is written.
 - `--reset` is destructive: it calls `DELETE /api/data` with `{ confirm: "DELETE" }` on the Goaldy instance first, wiping its financial data. Combine with `--dry-run` to see it announced without running it.

@@ -66,6 +66,25 @@ describe("executeAccountPlan", () => {
       created: 1,
       skipped: 1,
       refused: [],
+      warnings: [],
     });
+  });
+
+  it("collects plan warnings into the report", async () => {
+    const api = fakeGoaldyApi();
+    const actions: AccountAction[] = [
+      {
+        kind: "create",
+        buxferId: "1",
+        account: { ...spec, accountNumber: null },
+        archived: false,
+        warning: "duplicate account number 4821 ignored for 1",
+      },
+      { kind: "skip", buxferId: "2" },
+    ];
+    const { report } = await executeAccountPlan(api, actions);
+    expect(report.warnings).toEqual([
+      "duplicate account number 4821 ignored for 1",
+    ]);
   });
 });

@@ -36,6 +36,7 @@ export type AccountAction =
       buxferId: string;
       goaldyId: string;
       patchNumber?: string;
+      warning?: string;
     }
   | {
       kind: "create";
@@ -48,6 +49,7 @@ export type AccountAction =
         accountNumber: string | null;
       };
       archived: boolean;
+      warning?: string;
     }
   | { kind: "skip"; buxferId: string }
   | { kind: "refuse"; buxferId: string; reason: string };
@@ -89,10 +91,13 @@ export function planAccounts(
     if (currency === null || currency === undefined) {
       return refuse("no currency on the Buxfer account");
     }
-    const number = extractAccountNumber(name);
+    let number = extractAccountNumber(name);
+    let warning: string | undefined;
     if (override === undefined && number !== null) {
       if ((numberCounts.get(number) ?? 0) > 1) {
-        return refuse(`duplicate account number ${number}`);
+        // Shared by several accounts: a bank prefix, not an identifier.
+        warning = `duplicate account number ${number} ignored for ${buxferId}`;
+        number = null;
       }
     }
 
@@ -123,6 +128,7 @@ export function planAccounts(
           accountNumber: number,
         },
         archived: details.status !== "active",
+        ...(warning !== undefined && { warning }),
       };
     }
 
@@ -137,6 +143,7 @@ export function planAccounts(
       );
     }
     const action: AccountAction = { kind, buxferId, goaldyId: match.id };
+    if (warning !== undefined) action.warning = warning;
     if (kind === "matched-by-name" && match.accountNumber === null && number) {
       action.patchNumber = number;
     }
