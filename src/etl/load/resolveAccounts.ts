@@ -11,14 +11,20 @@ export class RefusalError extends Error {
   }
 }
 
+export function refusalsOf(
+  actions: AccountAction[],
+): { buxferId: string; reason: string }[] {
+  return actions.flatMap((a) =>
+    a.kind === "refuse" ? [{ buxferId: a.buxferId, reason: a.reason }] : [],
+  );
+}
+
 /** Executes the plan; any `refuse` action aborts before the first write. */
 export async function executeAccountPlan(
   api: GoaldyApi,
   actions: AccountAction[],
 ): Promise<{ map: Map<string, string>; report: LoadReport["accounts"] }> {
-  const refused = actions.flatMap((a) =>
-    a.kind === "refuse" ? [{ buxferId: a.buxferId, reason: a.reason }] : [],
-  );
+  const refused = refusalsOf(actions);
   if (refused.length > 0) throw new RefusalError(refused);
 
   const report: LoadReport["accounts"] = {

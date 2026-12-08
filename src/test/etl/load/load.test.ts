@@ -119,7 +119,8 @@ describe("loadSnapshot", () => {
   it("reset deletes financial data first", async () => {
     const api = fakeGoaldyApi();
     await loadSnapshot(api, snapshot, config, opts({ reset: true }));
-    expect(api.calls[0].method).toBe("deleteFinancialData");
+    const writes = api.calls.filter((c) => WRITES.includes(c.method));
+    expect(writes[0].method).toBe("deleteFinancialData");
   });
 
   it("the fake reset wipes accounts and tags", async () => {
@@ -157,6 +158,46 @@ describe("loadSnapshot", () => {
       loadSnapshot(api, snapshot, config, opts()),
     ).rejects.toBeInstanceOf(RefusalError);
     expect(api.calls.filter((c) => WRITES.includes(c.method))).toEqual([]);
+  });
+
+  describe("refusals with --reset", () => {
+    const mismatched = () =>
+      fakeGoaldyApi({
+        accounts: [
+          {
+            id: "g1",
+            name: "4821-Alder Bank Everyday",
+            type: "credit",
+            currency: "ILS",
+            accountNumber: null,
+            isClosed: false,
+          },
+        ],
+      });
+
+    it("refuses before reset wipes the target", async () => {
+      const api = mismatched();
+      await expect(
+        loadSnapshot(api, snapshot, config, opts({ reset: true })),
+      ).rejects.toBeInstanceOf(RefusalError);
+      expect(api.calls.filter((c) => WRITES.includes(c.method))).toEqual([]);
+      expect(api.state.accounts).toHaveLength(1);
+    });
+
+    it("dry-run logs the resolution table before refusing", async () => {
+      const api = mismatched();
+      const lines: string[] = [];
+      await expect(
+        loadSnapshot(
+          api,
+          snapshot,
+          config,
+          opts({ dryRun: true, log: (l) => lines.push(l) }),
+        ),
+      ).rejects.toBeInstanceOf(RefusalError);
+      expect(lines).toContain("Account resolution");
+      expect(lines.join("\n")).toMatch(/-> refuse \(/);
+    });
   });
 
   it("is idempotent on a second run", async () => {
