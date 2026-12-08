@@ -2,7 +2,7 @@ import { IngestItem } from "../goaldy/api";
 import { Snapshot } from "../snapshot";
 import { BuxferTransaction } from "../../interface";
 import { absentAccounts, moneymanJoinSplit } from "./accounts";
-import { isMarkerTag, pathsForTagNames, tagPaths } from "./tags";
+import { pathsForTagNames, tagPaths } from "./tags";
 
 export interface MappedTransactions {
   batches: IngestItem[][];
@@ -122,8 +122,10 @@ function classifyRow(trx: BuxferTransaction): string | null {
 /** Fields shared by every item of a row; counts ambiguous tags once. */
 function commonFields(ctx: Ctx, trx: BuxferTransaction) {
   const names = trx.tagNames ?? [];
-  const moneyman = names.some(isMarkerTag);
-  const split = moneyman
+  // moneyman joins `description | memo` for Buxfer; Buxfer rules retag the row
+  // (the marker disappears) but the joined description stays, so split on the
+  // separator alone, whatever the tags.
+  const split = (trx.description ?? "").includes(" | ")
     ? moneymanJoinSplit(trx.description ?? "")
     : { description: trx.description ?? "", notes: null };
   const found = pathsForTagNames(names, ctx.tags);
