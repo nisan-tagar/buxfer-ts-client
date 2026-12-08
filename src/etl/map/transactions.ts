@@ -199,7 +199,7 @@ function plainItem(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
 function oneSidedTransfer(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
   const goaldyId = ctx.accountMap.get(leg.buxferAccountId);
   if (goaldyId === undefined) {
-    return withhold(ctx, trx, unloadedReason(ctx, [leg]));
+    return withhold(ctx, trx, unloadedReason(ctx, [leg]), [leg]);
   }
   const signed = leg.sign * Math.abs(trx.amount);
   const goaldyType = ctx.goaldyTypeOf.get(goaldyId) ?? "";
@@ -207,7 +207,7 @@ function oneSidedTransfer(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
     return record(ctx, leg.buxferAccountId, trx.date, signed);
   }
   const currency = ctx.currencyOf.get(leg.buxferAccountId);
-  if (!currency) return withhold(ctx, trx, "no currency");
+  if (!currency) return withhold(ctx, trx, "no currency", [leg]);
   const adjustment =
     LEDGER_TYPES.has(goaldyType) && trx.description === "Opening balance"
       ? "opening"
@@ -232,9 +232,12 @@ function twoSidedTransfer(ctx: Ctx, trx: BuxferTransaction, legs: Leg[]): void {
   if (mapped.length === 2 && currencies.some((c) => !c)) {
     return withhold(ctx, trx, "no currency");
   }
-  // Both currencies known (mapped or not): a mismatch is withheld (spec §7).
+  // Both currencies known (mapped or not) and different: Buxfer stores one
+  // amount, in the from account's currency, and credits nothing to the
+  // receiving side, so only the from leg is loaded, as a one-sided transfer;
+  // the receiving account's balance/valuation step covers its side (spec §7).
   if (currencies[0] && currencies[1] && currencies[0] !== currencies[1]) {
-    return withhold(ctx, trx, "cross-currency transfer");
+    return oneSidedTransfer(ctx, trx, legs[0]);
   }
   const common = commonFields(ctx, trx);
   for (const leg of mapped) {

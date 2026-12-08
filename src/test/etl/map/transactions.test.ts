@@ -249,22 +249,22 @@ describe("mapTransactions", () => {
     }
   });
 
-  it("withholds a cross-currency transfer once per mapped leg", () => {
-    expect(byExt(r, 5013)).toEqual([]);
-    expect(withheldFor(r, 5013)).toEqual([
-      {
-        buxferId: "5013",
-        accountId: "g1001",
-        reason: "cross-currency transfer",
-        signedAmount: -3963.71,
-      },
-      {
-        buxferId: "5013",
-        accountId: "g1004",
-        reason: "cross-currency transfer",
-        signedAmount: 3963.71,
-      },
-    ]);
+  it("loads a cross-currency transfer as its from-side leg only", () => {
+    const items = byExt(r, 5013);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      account_id: "g1001",
+      amount: -3963.71,
+      currency: "ILS",
+      type: "transfer",
+    });
+    expect(items[0].transfer).toBeUndefined();
+    expect(withheldFor(r, 5013)).toEqual([]);
+    expect(
+      [...r.observations.values()]
+        .flat()
+        .some((o) => o.signedAmount === 3963.71),
+    ).toBe(false);
   });
 
   describe("withheld two-sided transfers", () => {
@@ -598,19 +598,67 @@ describe("mapTransactions", () => {
     ]);
   });
 
-  it("withholds a cross-currency transfer even when the other side is skipped", () => {
+  it("withholds only the from leg of a cross-currency transfer whose from side is skipped", () => {
     const map = fullMap();
-    map.delete("1004");
+    map.delete("1001");
     const res = run(map);
     expect(byExt(res, 5013)).toEqual([]);
     expect(withheldFor(res, 5013)).toEqual([
       {
         buxferId: "5013",
-        accountId: "g1001",
-        reason: "cross-currency transfer",
+        accountId: null,
+        reason: "account not loaded",
         signedAmount: -3963.71,
       },
     ]);
+  });
+
+  it("loads the from leg and records nothing when the cross-currency target is skipped", () => {
+    const map = fullMap();
+    map.delete("1004");
+    const res = run(map);
+    expect(byExt(res, 5013)).toHaveLength(1);
+    expect(withheldFor(res, 5013)).toEqual([]);
+  });
+
+  it("records no observation for a cross-currency transfer into a valued account", () => {
+    const snap = {
+      ...snapshot,
+      accounts: [
+        { id: 1, name: "a", currency: "ILS" },
+        { id: 7, name: "p", currency: "USD" },
+      ],
+      transactions: [
+        {
+          id: 9200,
+          status: "cleared",
+          description: "xc",
+          amount: 100,
+          date: "2024-01-01",
+          type: "transfer",
+          fromAccount: { id: 1, name: "a" },
+          toAccount: { id: 7, name: "p" },
+        },
+      ],
+    } as unknown as Snapshot;
+    const res = mapTransactions(
+      snap,
+      new Map([
+        ["1", "ga"],
+        ["7", "gp"],
+      ]),
+      new Map([
+        ["ga", "checking"],
+        ["gp", "retirement"],
+      ]),
+      tags,
+      { batchSize: 10 },
+    );
+    expect(res.batches.flat().map((i) => [i.account_id, i.amount])).toEqual([
+      ["ga", -100],
+    ]);
+    expect(res.observations.size).toBe(0);
+    expect(res.withheld).toEqual([]);
   });
 
   it("keeps the one-sided leg of a same-currency transfer whose other side is skipped", () => {
