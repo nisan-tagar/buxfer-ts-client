@@ -70,6 +70,7 @@ describe("mapBudgets with the snapshot fixture", () => {
       amount: 1500,
       currency: "EUR",
       period: "monthly",
+      type: "expense",
     });
   });
 
@@ -79,14 +80,18 @@ describe("mapBudgets with the snapshot fixture", () => {
       buxferId: "3002",
       reason: "not a leaf",
     });
-    expect(result.set).toHaveLength(1);
+    expect(result.set).toHaveLength(2);
   });
 
-  it("skips the two-month and the type-2 budgets", () => {
-    expect(run(budgets).skipped).toEqual([
+  it("skips the parent-tag and two-month budgets, maps the type-2 one as income", () => {
+    const r = run(budgets);
+    expect(r.skipped).toEqual([
       { buxferId: "3002", reason: "not a leaf" },
       { buxferId: "3003", reason: "unsupported period 2 month" },
-      { buxferId: "3004", reason: "unsupported budget type 2" },
+    ]);
+    expect(r.set.map((b) => [b.tagId, b.type])).toEqual([
+      ["g2003", "expense"],
+      ["g2014", "income"],
     ]);
   });
 });
@@ -110,6 +115,7 @@ describe("mapBudgets input normalisation", () => {
       amount: 1500,
       currency: "EUR",
       period: "monthly",
+      type: "expense",
     });
   });
 });
@@ -178,10 +184,16 @@ describe("mapBudgets reasons", () => {
     },
   );
 
+  it("maps type 1 to expense and type 2 to income", () => {
+    expect(run([budget({ type: 1 })]).set[0].type).toBe("expense");
+    expect(run([budget({ type: 2 })]).set[0].type).toBe("income");
+  });
+
   it("reports unsupported budget type", () => {
-    const r = run([budget({ type: 2 })]);
+    const r = run([budget({ type: 3 as unknown as 1 })]);
+    expect(r.set).toEqual([]);
     expect(r.skipped).toEqual([
-      { buxferId: "1", reason: "unsupported budget type 2" },
+      { buxferId: "1", reason: "unsupported budget type 3" },
     ]);
   });
 
@@ -193,8 +205,10 @@ describe("mapBudgets reasons", () => {
   });
 
   it("checks type before ended before tag", () => {
-    const r = run([budget({ type: 2, stopDate: "2020-01-01", tagId: 9999 })]);
-    expect(r.skipped[0].reason).toBe("unsupported budget type 2");
+    const r = run([
+      budget({ type: 3 as unknown as 1, stopDate: "2020-01-01", tagId: 9999 }),
+    ]);
+    expect(r.skipped[0].reason).toBe("unsupported budget type 3");
     const r2 = run([budget({ stopDate: "2020-01-01", tagId: 9999 })]);
     expect(r2.skipped[0].reason).toBe("ended");
   });
@@ -202,7 +216,13 @@ describe("mapBudgets reasons", () => {
   it("uses the limit and the default currency", () => {
     const r = run([budget({ limit: 2500.5 })], "GBP");
     expect(r.set).toEqual([
-      { tagId: "g2003", amount: 2500.5, currency: "GBP", period: "monthly" },
+      {
+        tagId: "g2003",
+        amount: 2500.5,
+        currency: "GBP",
+        period: "monthly",
+        type: "expense",
+      },
     ]);
   });
 });

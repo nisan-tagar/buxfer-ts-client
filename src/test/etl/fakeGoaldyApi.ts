@@ -27,7 +27,15 @@ export interface FakeState {
   transactions: Map<string, FakeTx[]>;
   pairs: { a: string; b: string }[];
   valuations: Map<string, number>;
-  budgets: Map<string, { amount: number; currency: string; period: string }>;
+  budgets: Map<
+    string,
+    {
+      amount: number;
+      currency: string;
+      period: string;
+      type: "expense" | "income" | null;
+    }
+  >;
 }
 
 export type FakeGoaldyApi = GoaldyApi & {
@@ -328,6 +336,7 @@ export function fakeGoaldyApi(
         amount: b.amount,
         currency: b.currency,
         period: b.period,
+        type: b.type,
       });
     },
     async deleteFinancialData() {

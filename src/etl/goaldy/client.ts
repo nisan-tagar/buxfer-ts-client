@@ -161,23 +161,41 @@ export class GoaldyClient implements GoaldyApi {
     return this.request("PUT", `/api/accounts/${accountId}/valuations`, rows);
   }
 
-  async getBudget(
-    tagId: string,
-  ): Promise<{ amount: number; currency: string; period: string } | null> {
+  async getBudget(tagId: string): Promise<{
+    amount: number;
+    currency: string;
+    period: string;
+    type: "expense" | "income" | null;
+  } | null> {
     const res = await this.request<{
       status: {
-        generation: { amount: number; currency: string; period: string };
+        generation: {
+          amount: number;
+          currency: string;
+          period: string;
+          type: "expense" | "income" | null;
+        };
       } | null;
     }>("GET", `/api/tags/${tagId}/budget`);
     const g = res.status?.generation;
     return g
-      ? { amount: g.amount, currency: g.currency, period: g.period }
+      ? {
+          amount: g.amount,
+          currency: g.currency,
+          period: g.period,
+          type: g.type,
+        }
       : null;
   }
 
   async putBudget(
     tagId: string,
-    b: { amount: number; currency: string; period: string; type: "expense" },
+    b: {
+      amount: number;
+      currency: string;
+      period: string;
+      type: "expense" | "income";
+    },
   ): Promise<void> {
     await this.request("PUT", `/api/tags/${tagId}/budget`, b);
   }

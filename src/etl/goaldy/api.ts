@@ -105,12 +105,20 @@ export interface GoaldyApi {
     accountId: string,
     rows: { asOfDate: string; value: number }[],
   ): Promise<{ created: number; updated: number; unchanged: number }>;
-  getBudget(
-    tagId: string,
-  ): Promise<{ amount: number; currency: string; period: string } | null>;
+  getBudget(tagId: string): Promise<{
+    amount: number;
+    currency: string;
+    period: string;
+    type: "expense" | "income" | null;
+  } | null>;
   putBudget(
     tagId: string,
-    b: { amount: number; currency: string; period: string; type: "expense" },
+    b: {
+      amount: number;
+      currency: string;
+      period: string;
+      type: "expense" | "income";
+    },
   ): Promise<void>;
   /** DELETE /api/data { confirm: "DELETE" } */
   deleteFinancialData(): Promise<void>;
@@ -150,6 +158,7 @@ export type _TagBudgetCheck = Schemas["TagBudget"] extends {
   amount: number;
   currency: string;
   period: string;
+  type: "expense" | "income" | null;
 }
   ? true
   : never;

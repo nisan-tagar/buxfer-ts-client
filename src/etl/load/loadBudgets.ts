@@ -14,7 +14,8 @@ export async function loadBudgets(
       cur !== null &&
       cur.amount === b.amount &&
       cur.currency === b.currency &&
-      cur.period === b.period
+      cur.period === b.period &&
+      cur.type === b.type
     ) {
       unchanged++;
       continue;
@@ -23,7 +24,7 @@ export async function loadBudgets(
       amount: b.amount,
       currency: b.currency,
       period: b.period,
-      type: "expense",
+      type: b.type,
     });
     set++;
   }

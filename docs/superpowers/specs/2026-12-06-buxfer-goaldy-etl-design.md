@@ -194,7 +194,7 @@ Zero amounts are dropped with a report line (Goaldy refuses them). Tag names tha
 - Both legs of a hinted transfer carry the same `external_id`; Goaldy has no uniqueness on `(source, external_id)` by decision, so this is allowed. An `investment` item needs only `investment_type`; securities and positions are a separate Goaldy concept the ETL does not touch.
 - **Credit-card balances**: passed through as Buxfer holds them (negative when owed, which is Goaldy's ledger convention); the mapper does not convert the sign (§11).
 
-**Budget** (Buxfer → `PUT /api/tags/:id/budget`): `tagId` (a budget has exactly one tag) must be a tag that is a Goaldy leaf; `limit` → `amount` in the budget's currency (Buxfer's default currency); `(periodSize, periodUnit)` `1 month`→`monthly`, `1 week`→`weekly`, `2 week`→`biweekly`, `3 month`→`quarterly`, `1 year`→`annually`, else skipped (as are `type` other than 1 and budgets whose `stopDate` is past; `period` is a display label and is not parsed); `type: "expense"`; no `startDate`.
+**Budget** (Buxfer → `PUT /api/tags/:id/budget`): `tagId` (a budget has exactly one tag) must be a tag that is a Goaldy leaf; `limit` → `amount` in the budget's currency (Buxfer's default currency); `(periodSize, periodUnit)` `1 month`→`monthly`, `1 week`→`weekly`, `2 week`→`biweekly`, `3 month`→`quarterly`, `1 year`→`annually`, else skipped (as are `type` other than 1 or 2 and budgets whose `stopDate` is past; `period` is a display label and is not parsed); `type` 1 → `"expense"`, 2 → `"income"` (the owner's type-2 budgets are salaries and rental income), any other type skipped as `unsupported budget type <t>`; no `startDate`.
 
 ## 7b. Description integrity across the three systems
 

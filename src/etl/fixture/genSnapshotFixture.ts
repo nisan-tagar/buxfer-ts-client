@@ -370,7 +370,7 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
     budget(3001, 2003, 1500, 1, 1), // leaf, monthly: set
     budget(3002, 2002, 2500, 1, 1), // parent tag: not a leaf
     budget(3003, 2007, 400, 2, 1), // two-month period: unsupported
-    budget(3004, 2014, 900, 1, 2), // type 2: unsupported
+    budget(3004, 2014, 900, 1, 2), // type 2 (income), leaf tag: set
   ];
 
   return {

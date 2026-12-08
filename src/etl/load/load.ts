@@ -308,7 +308,8 @@ export async function loadSnapshot(
             cur !== null &&
             cur.amount === b.amount &&
             cur.currency === b.currency &&
-            cur.period === b.period
+            cur.period === b.period &&
+            cur.type === b.type
           ) {
             unchanged++;
           } else set++;
