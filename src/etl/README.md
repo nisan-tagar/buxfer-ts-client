@@ -8,7 +8,7 @@ Design and decisions: `docs/superpowers/specs/2026-12-06-buxfer-goaldy-etl-desig
 
 ```mermaid
 flowchart TD
-    CLI["etl run / extract / load<br/>(src/etl/cli.ts, args.ts)"] --> CFG["read config.etl.jsonc and the Goaldy token<br/>before any network call"]
+    CLI["etl run / extract / load<br/>(src/etl/cli.ts, args.ts)"] --> CFG["load and run: read config.etl.jsonc and the Goaldy token<br/>before any network call (extract needs neither)"]
     CFG --> EX
 
     subgraph EX["Extract (src/etl/extract.ts)"]
@@ -33,7 +33,7 @@ flowchart TD
     end
 ```
 
-- `--dry-run` runs the same plan but performs only reads (`GET` accounts, tag tree, budgets): it prints the account resolution table, the tags it would create, the planned batches, every withheld leg by reason and, per account, `Buxfer balance / loaded sum / expected adjustment / withheld`. Nothing is written and no `report.json` is produced.
+- `--dry-run` runs the same plan but performs only reads against Goaldy (`GET` accounts, tag tree, budgets): it prints the account resolution table, the tags it would create, the planned batches, every withheld leg by reason and, per account, `Buxfer balance / loaded sum / expected adjustment / withheld`. Nothing is written to Goaldy and no `report.json` is produced; `run --dry-run` still extracts and writes the snapshot to disk, and `--reset` is only announced.
 - `--skip transactions|balances|budgets` leaves a step out (repeatable). `--tags keep|replace|none` decides what happens to tags on rows Goaldy already holds (`replace` is the migration default; `none` sends no tags at all so Goaldy's own rules can tag the rows).
 - Exit codes: `2` for a usage error, `1` for anything else (a refusal, a Goaldy HTTP error, a missing token), `0` otherwise.
 
@@ -44,11 +44,11 @@ The plan is computed by `planAccounts` in `src/etl/map/accounts.ts` from three i
 ```mermaid
 flowchart TD
     A["Buxfer account listed in the snapshot"] --> S{"config entry?"}
-    S -- "\"skip\"" --> SKIP["skip: its rows are withheld as 'account not loaded'"]
+    S -- skip --> SKIP["skip: its rows are withheld as 'account not loaded'"]
     S -- "{ create }" --> REF1["refuse: create is only for accounts Buxfer no longer lists"]
     S -- "{ goaldyAccountId } or none" --> V{"details from the internal API?<br/>type in the map?<br/>currency known?"}
     V -- no --> REF2["refuse (no details / unmapped type / no currency)"]
-    V -- yes --> N["account number = leading run of 4+ digits in the Buxfer name<br/>shared by 2+ accounts → treated as absent, with a warning"]
+    V -- yes --> N["account number = leading run of 4+ digits in the Buxfer name<br/>shared by 2+ accounts without a config entry → treated as absent, with a warning"]
     N --> O{"{ goaldyAccountId }?"}
     O -- "yes, exists in Goaldy" --> M1["matched-by-override"]
     O -- "yes, unknown id" --> REF3["refuse"]
@@ -56,7 +56,7 @@ flowchart TD
     NUM -- yes --> M2["matched-by-number"]
     NUM -- no --> NAME{"a Goaldy account with the same name<br/>(trimmed, case-insensitive)?"}
     NAME -- yes --> M3["matched-by-name<br/>+ patch its number if Goaldy has none"]
-    NAME -- no --> CR["create: name, mapped type, currency,<br/>bank as institution, number; archived if Buxfer says inactive"]
+    NAME -- no --> CR["create: name, mapped type, currency,<br/>bank as institution, number; archived unless Buxfer's status is 'active'"]
     M1 & M2 & M3 --> CHK{"same currency and type?"}
     CHK -- no --> REF4["refuse (currency or type mismatch)"]
     CHK -- yes --> OK["mapped; warn if the Goaldy loan posts interest automatically"]
@@ -66,9 +66,9 @@ Rules worth knowing:
 
 - **Order matters only when several could apply**: an explicit `goaldyAccountId` wins over the number, the number over the name, and creation is the last resort. A number match and a name match that point at different Goaldy accounts is not special-cased: the number wins.
 - **Type and currency are checked on every match**, override included. A Buxfer `Checking` account can never attach to a Goaldy `savings` account, and an ILS account never to a USD one. The Buxfer type comes from the internal API (`Checking`, `Savings`, `Credit card`, `Investment`, `Loan`, `House`, `Pension`) and maps one-to-one onto Goaldy's types; anything else is refused rather than guessed.
-- **A shared bank prefix is not an account number.** When two or more listed accounts start with the same digit run, the number is ignored for each of them (no number match, no number written on creation) and the report carries a warning.
-- **Refusals abort the whole run before any write.** The dry-run resolution table is the place to see them; the fix is always a config entry.
-- **Accounts Buxfer no longer lists** (rows reference an account id that is not in `accounts.json`) never get invented. They appear in the report with their row counts, and their rows stay withheld as `account absent from Buxfer`, until the config says what to do: `"skip"`, `{ "goaldyAccountId": "…" }` (existence check only, since Buxfer knows nothing about them), or `{ "create": { "type", "currency", "name"?, "archived"? } }`. A `create` entry first looks for a Goaldy account with that name (live or archived, same type and currency) and only creates when none exists, so a second run matches instead of duplicating; `archived` defaults to `true`.
+- **A shared bank prefix is not an account number.** When two or more listed accounts without a config entry start with the same digit run, the number is ignored for each of them (no number match, no number written on creation) and the report carries a warning.
+- **Refusals abort the run before any write to Goaldy**, including before a `--reset` wipe: the plan is evaluated against the current Goaldy accounts first, and only a clean plan proceeds. In a dry run the resolution table is printed and then the refusals are reported; the fix is always a config entry. (`run` has already written its snapshot to disk by then, which is harmless.)
+- **Accounts Buxfer no longer lists** (rows reference an account id that is not in `accounts.json`) never get invented. They appear in the report with their row counts, and their rows stay withheld as `account absent from Buxfer` until the config maps them: `{ "goaldyAccountId": "…" }` (existence check only, since Buxfer knows nothing about them) or `{ "create": { "type", "currency", "name"?, "archived"? } }`; `"skip"` acknowledges one and leaves its rows withheld. A `create` entry first looks for a Goaldy account with that name (live or archived): same type and currency → reused, different → refused, none → created, so a second run matches instead of duplicating; `archived` defaults to `true`.
 
 Once the plan has executed, the loader lists Goaldy's accounts a second time so the types of freshly created accounts are known; that type decides how each row is mapped (ledger account, investment, or valued house / pension / loan).
 
@@ -78,8 +78,8 @@ Once the plan has executed, the loader lists Goaldy's accounts a second time so 
 
 1. **Kept or withheld.** Only `cleared` and `reconciled` rows that are not future-dated load (Buxfer's GET API never returns pending or future rows, so they could not be deduplicated). Zero amounts and unknown Buxfer types are withheld with a reason.
 2. **Sign and type** come from the Buxfer type: expense −, income +, refund +, investment purchase −, investment sale +, dividend +, transfer by direction. Buxfer's GET amounts are positive; the sign is the ETL's.
-3. **Description and notes.** A description containing `|` is split at the first separator into Goaldy `description` and `notes` (moneyman joins its memo that way because Buxfer's API has no memo field). A stray separator never yields an empty description or an empty note.
-4. **Tags** travel as full paths (`Parent / Child`), exactly as Buxfer names them; the `added-by-moneyman-etl` marker is dropped. Under `--tags none` no tags are sent.
+3. **Description and notes.** A description containing `|` (space, pipe, space) is split at the first such separator into Goaldy `description` and `notes` (moneyman joins its memo that way because Buxfer's API has no memo field); a bare `|` is left alone, and a stray separator never yields an empty description or an empty note. The split happens under every `--tags` mode.
+4. **Tags** travel as full paths (`Parent / Child`), exactly as Buxfer names them; the `added-by-moneyman-etl` marker is dropped. A tag name that resolves to more than one path is not sent and is counted as `untagged ambiguous`; a name with no path is dropped silently. Under `--tags none` no tags are sent.
 5. **Transfers.** A two-sided Buxfer transfer becomes two items sharing a `transfer.group` hint, which Goaldy links as a pair. A one-sided transfer becomes one unhinted `transfer` row. A transfer whose accounts differ in currency loads its from-side leg only, because Buxfer records one amount and credits nothing on the receiving side. A Buxfer `settlement` row loads like a one-sided transfer out of its account.
 6. **Adjusters.** Buxfer's `Opening balance` and `Balance adjustment` rows become `adjustmentKind` rows in ledger accounts (checking, savings, credit). In valued accounts (house, pension, loan) they are not loaded as rows at all: they become observations for the valuation series.
 7. **Natural key.** Goaldy deduplicates on account, date, amount, currency and lower-cased trimmed description, so a second run reports every row as already present and re-links every hinted pair as already linked. The Buxfer id rides along as `external_id` for traceability only.
@@ -91,11 +91,11 @@ Withheld legs are counted per reason in the report (`pending`, `future-dated`, `
 
 - **Ledger accounts and investment accounts** get one `PUT /api/accounts/:id/balance` dated the snapshot day, with **Buxfer's balance as the value**. Goaldy compares it with the sum of the rows it holds and writes the difference as an `opening` adjustment dated before the earliest row (first run) or a dated `adjustment` (later runs); a zero difference writes nothing. That difference is exactly the opening balance Buxfer keeps outside its transactions, which the REST API never exports.
 - **House, pension and loan accounts** get a valuation series instead: the account's running balance is rebuilt backwards from Buxfer's current balance through its adjuster rows, transfers and other rows, one point per day something changed, plus a point on the snapshot day. Goaldy upserts one valuation per day, so a re-run reports them unchanged. Negative points on an asset are dropped and counted; a loan's points are stored as amount owed.
-- A `400` from Goaldy on one account's balance is reported for that account and the run continues; any other error stops it.
+- Valuations are sent in chunks of 500 points. A `400` from Goaldy on one account's balance or valuations is reported for that account (`rejected`) and the run continues; any other error stops it.
 
 ## Budgets
 
-Each Buxfer budget resolves its tag by `tagId` to a Goaldy path, which must be a **leaf** (Goaldy budgets live on leaf tags only; a budget on a parent tag is skipped and listed). Buxfer type 1 becomes an `expense` budget, type 2 an `income` budget. Periods map `1 month → monthly`, `2 month → bimonthly`, `3 month → quarterly`, `1 week → weekly`, `2 week → biweekly`, `1 year → annually`; anything else is skipped with its period named. The loader reads the current generation first and writes only when amount, currency, period or type differ, so the second run reports every budget unchanged.
+Each Buxfer budget resolves its tag by `tagId` to a Goaldy path, which must be a **leaf** (Goaldy budgets live on leaf tags only; a budget on a parent tag is skipped and listed). Buxfer type 1 becomes an `expense` budget, type 2 an `income` budget; any other type is skipped. Periods map `1 month → monthly`, `2 month → bimonthly`, `3 month → quarterly`, `1 week → weekly`, `2 week → biweekly`, `1 year → annually`; anything else is skipped with its period named. A budget whose `stopDate` has passed is skipped as `ended`, an unknown tag or a non-positive limit is skipped too, and when the snapshot has no default currency every budget is skipped. The loader reads the current generation first and writes only when amount, currency, period or type differ, so the second run reports every budget unchanged.
 
 ## Reading the report
 
