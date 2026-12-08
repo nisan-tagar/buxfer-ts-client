@@ -140,7 +140,7 @@ npm run etl -- run     (extract, then load latest)
 ```jsonc
 {
   "goaldy": { "baseUrl": "http://localhost:3100", "tokenEnv": "GOALDY_TOKEN" },
-  "load": { "tags": "replace" },
+  "load": { "tags": "keep" },
   "accounts": {
     "1000001": { "goaldyAccountId": "acc_…" },   // explicit association
     "1000002": "skip"                             // leave this Buxfer account out
