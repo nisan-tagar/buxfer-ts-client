@@ -54,6 +54,15 @@ describe("loadEtlConfig", () => {
       ),
     ).toThrow("goaldy.baseUrl"));
 
+  it("accepts load.tags none", () =>
+    expect(
+      loadEtlConfig(
+        write(
+          `{ "goaldy": { "baseUrl": "https://x.test", "tokenEnv": "T" }, "load": { "tags": "none" } }`,
+        ),
+      ).load.tags,
+    ).toBe("none"));
+
   it("refuses a bad load.tags", () =>
     expect(() =>
       loadEtlConfig(

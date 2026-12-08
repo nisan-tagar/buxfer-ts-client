@@ -16,7 +16,7 @@ npm test               # jest, all *.test.ts — see the live-API caveat below
 npm run extract:rules  # pull Buxfer rules through the internal API → .scrapedrules.json
 npm run run:rules      # apply extracted rules to recent transactions (edits live data)
 npm run etl -- extract  # pull a full Buxfer snapshot → snapshots/<timestamp>/ (whole history; --from, --out)
-npm run etl -- load --snapshot latest [--dry-run] [--reset] [--tags keep|replace] [--skip step]  # push a snapshot into Goaldy (needs config.etl.jsonc + token env)
+npm run etl -- load --snapshot latest [--dry-run] [--reset] [--tags keep|replace|none] [--skip step]  # push a snapshot into Goaldy (--tags none loads rows untagged for Goaldy rules) (needs config.etl.jsonc + token env)
 npm run etl -- run [--from ...] [same flags]  # extract, then load the new snapshot
 npm run goaldy:types   # regenerate src/etl/goaldy/openapi.d.ts from a running Goaldy
 ```

@@ -417,6 +417,17 @@ describe("mapTransactions", () => {
     });
   });
 
+  it("with tagsMode none sends no tags and counts no ambiguity", () => {
+    const res = mapTransactions(snapshot, fullMap(), typeOf, tags, {
+      batchSize: 1000,
+      tagsMode: "none",
+    });
+    expect(byExt(res, 5007)).toHaveLength(1);
+    for (const i of items(res)) expect("tags" in i).toBe(false);
+    expect(res.untaggedAmbiguous).toBe(0);
+    expect(byExt(r, 5007)[0].tags).toBeDefined();
+  });
+
   it("also observes two-sided legs touching a valued account", () => {
     const row = {
       id: 9001,

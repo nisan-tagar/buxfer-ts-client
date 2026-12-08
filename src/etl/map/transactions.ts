@@ -56,6 +56,7 @@ interface Ctx {
   currencyOf: Map<string, string | null>;
   absent: Set<string>;
   tags: ReturnType<typeof tagPaths>;
+  tagsMode: "keep" | "replace" | "none";
   out: MappedTransactions;
   built: Built[];
 }
@@ -137,6 +138,9 @@ function commonFields(ctx: Ctx, trx: BuxferTransaction) {
   const split = (trx.description ?? "").includes(" | ")
     ? moneymanJoinSplit(trx.description ?? "")
     : { description: trx.description ?? "", notes: null };
+  if (ctx.tagsMode === "none") {
+    return { description: split.description, notes: split.notes, tags: [] };
+  }
   const found = pathsForTagNames(names, ctx.tags);
   if (found.ambiguous.length > 0) ctx.out.untaggedAmbiguous++;
   return {
@@ -301,7 +305,12 @@ export function mapTransactions(
   accountMap: Map<string, string>,
   goaldyTypeOf: Map<string, string>,
   tags: ReturnType<typeof tagPaths>,
-  opts: { batchSize: number; absentCurrency?: Map<string, string> },
+  opts: {
+    batchSize: number;
+    absentCurrency?: Map<string, string>;
+    /** `none` sends no tags at all (Goaldy's rules tag the rows). */
+    tagsMode?: "keep" | "replace" | "none";
+  },
 ): MappedTransactions {
   const currencyOf = new Map(
     snapshot.accounts.map((a) => [
@@ -330,6 +339,7 @@ export function mapTransactions(
     currencyOf,
     absent,
     tags,
+    tagsMode: opts.tagsMode ?? "replace",
     out,
     built: [],
   };
