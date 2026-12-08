@@ -80,18 +80,16 @@ describe("mapBudgets with the snapshot fixture", () => {
       buxferId: "3002",
       reason: "not a leaf",
     });
-    expect(result.set).toHaveLength(2);
+    expect(result.set).toHaveLength(3);
   });
 
-  it("skips the parent-tag and two-month budgets, maps the type-2 one as income", () => {
+  it("skips only the parent-tag budget, maps the two-month one as bimonthly and the type-2 one as income", () => {
     const r = run(budgets);
-    expect(r.skipped).toEqual([
-      { buxferId: "3002", reason: "not a leaf" },
-      { buxferId: "3003", reason: "unsupported period 2 month" },
-    ]);
-    expect(r.set.map((b) => [b.tagId, b.type])).toEqual([
-      ["g2003", "expense"],
-      ["g2014", "income"],
+    expect(r.skipped).toEqual([{ buxferId: "3002", reason: "not a leaf" }]);
+    expect(r.set.map((b) => [b.tagId, b.period, b.type])).toEqual([
+      ["g2003", "monthly", "expense"],
+      ["g2007", "bimonthly", "expense"],
+      ["g2014", "monthly", "income"],
     ]);
   });
 });
@@ -151,9 +149,9 @@ describe("mapBudgets reasons", () => {
   );
 
   it("reports unsupported period with size and unit", () => {
-    const r = run([budget({ periodSize: 2, periodUnit: "month" })]);
+    const r = run([budget({ periodSize: 4, periodUnit: "month" })]);
     expect(r.skipped).toEqual([
-      { buxferId: "1", reason: "unsupported period 2 month" },
+      { buxferId: "1", reason: "unsupported period 4 month" },
     ]);
   });
 
@@ -161,6 +159,7 @@ describe("mapBudgets reasons", () => {
     [1, "month", "monthly"],
     [1, "week", "weekly"],
     [2, "week", "biweekly"],
+    [2, "month", "bimonthly"],
     [3, "month", "quarterly"],
     [1, "year", "annually"],
     [1, " Month ", "monthly"],

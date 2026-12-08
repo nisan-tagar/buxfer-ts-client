@@ -6,6 +6,7 @@ export type BudgetPeriod =
   | "monthly"
   | "weekly"
   | "biweekly"
+  | "bimonthly"
   | "quarterly"
   | "annually";
 
@@ -13,6 +14,7 @@ const PERIODS = new Map<string, BudgetPeriod>([
   ["1 month", "monthly"],
   ["1 week", "weekly"],
   ["2 week", "biweekly"],
+  ["2 month", "bimonthly"],
   ["3 month", "quarterly"],
   ["1 year", "annually"],
 ]);
