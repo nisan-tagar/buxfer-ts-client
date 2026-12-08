@@ -72,6 +72,11 @@ function legsOf(trx: BuxferTransaction): Leg[] {
     }
     return legs;
   }
+  // Buxfer's legacy `settlement` row (positive amount, no from/to account) is
+  // read as money leaving its account: a one-sided transfer out.
+  if (trx.type === "settlement") {
+    return [{ buxferAccountId: String(trx.accountId), sign: -1 }];
+  }
   const sign = TYPE_TABLE[trx.type]?.sign ?? 1;
   return [{ buxferAccountId: String(trx.accountId), sign }];
 }
@@ -113,7 +118,11 @@ function classifyRow(trx: BuxferTransaction): string | null {
   if (trx.status !== "cleared" && trx.status !== "reconciled") return "pending";
   if (trx.isFutureDated === true) return "future-dated";
   if (trx.amount === 0) return "zero amount";
-  if (trx.type !== "transfer" && TYPE_TABLE[trx.type] === undefined) {
+  if (
+    trx.type !== "transfer" &&
+    trx.type !== "settlement" &&
+    TYPE_TABLE[trx.type] === undefined
+  ) {
     return `unmapped type ${trx.type}`;
   }
   return null;
@@ -333,6 +342,8 @@ export function mapTransactions(
       withhold(ctx, trx, reason);
     } else if (trx.type === "transfer") {
       transferItems(ctx, trx);
+    } else if (trx.type === "settlement") {
+      oneSidedTransfer(ctx, trx, legsOf(trx)[0]);
     } else {
       plainItem(ctx, trx, legsOf(trx)[0]);
     }

@@ -375,6 +375,48 @@ describe("mapTransactions", () => {
     expect(r.observations.has("g1001")).toBe(false);
   });
 
+  describe("settlement rows", () => {
+    const settlement = {
+      id: 9101,
+      status: "cleared",
+      description: "settle up",
+      amount: 250,
+      date: "2024-12-21",
+      type: "settlement",
+      isFutureDated: false,
+      accountId: 1001,
+      tags: "",
+      tagNames: [],
+    } as unknown as BuxferTransaction;
+
+    it("loads as a one-sided transfer out of a ledger account", () => {
+      const res = run(fullMap(), 1000, {
+        ...snapshot,
+        transactions: [settlement],
+      });
+      expect(items(res)).toHaveLength(1);
+      expect(items(res)[0]).toMatchObject({
+        account_id: "g1001",
+        type: "transfer",
+        amount: -250,
+        external_id: "9101",
+      });
+      expect(items(res)[0].transfer).toBeUndefined();
+      expect(res.withheld).toEqual([]);
+    });
+
+    it("is an observation in a valued account", () => {
+      const res = run(fullMap(), 1000, {
+        ...snapshot,
+        transactions: [{ ...settlement, accountId: 1007 }],
+      });
+      expect(items(res)).toEqual([]);
+      expect(res.observations.get("g1007")).toEqual([
+        { date: "2024-12-21", signedAmount: -250 },
+      ]);
+    });
+  });
+
   it("also observes two-sided legs touching a valued account", () => {
     const row = {
       id: 9001,

@@ -180,7 +180,8 @@ A load ends with one report (stdout, and `report.json` beside the snapshot): acc
 | `investment purchase` | `investment`, `investment_type: buy` | − |
 | `investment sale` | `investment`, `investment_type: sell` | + |
 | `dividend` | `investment`, `investment_type: dividend` | + |
-| anything else (`sharedBill`, `paidForFriend`, `loan`, `settlement`, `capital gain/loss`, `reinvestment`…) | not loaded; counted and listed in the report | |
+| `settlement` (legacy shared-expense row: positive amount, no from/to account; owner's decision) | one item, `transfer`, no hint, exactly like a one-sided transfer out of its account (in a valued account an observation, D15) | − |
+| anything else (`sharedBill`, `paidForFriend`, `loan`, `capital gain/loss`, `reinvestment`…) | not loaded; counted and listed in the report | |
 
 Zero amounts are dropped with a report line (Goaldy refuses them). Tag names that resolve to more than one tag path are reported and the row is loaded untagged.
 
@@ -252,7 +253,7 @@ Until these ship, `load` can run against a Goaldy that lacks them only in `--dry
 - **Pass 1** (`load --snapshot latest --reset`, 22 s): accounts 25 created / 1 skipped (two warnings for a shared bank prefix); tags 196 (197 minus the moneyman marker); transactions 5,978 created / 0 errors / 47 to reconcile; transfer hints 347 linked / 19 left to the matcher; 53 legs withheld (46 cross-currency, 4 `settlement`, 2 `loan`, 1 zero amount); balances 12 (9 ledger: 7 opening, 1 adjustment, 2 already equal; 3 valuation); valuation series 7 accounts / 98 points; budgets 27 set / 13 skipped (7 on a parent tag, 3 two-month periods, 3 of Buxfer budget type 2).
 - **Pass 2** (same command without `--reset`, 8 s): accounts 7 matched by number + 18 by name / 0 created; tags 0; transactions 0 created / 5,978 already present; hints 347 already linked / 0 unresolved; balances 12 unchanged (delta 0); valuations 98 unchanged; budgets 27 unchanged. The second run is idempotent.
 - **Settled by the run.** Credit-card sign passes through (Buxfer negative = owed = Goaldy ledger negative). The balance sent is Buxfer's balance (the adjustment absorbs withheld legs and the unknown gap). The pending-balance rule stays at its default because the data has no pending rows. Buxfer's public API returns numeric ids, full-path tag names and a budget shape unlike its documentation (all handled). Accounts Buxfer no longer lists are reported and mapped only by explicit config.
-- **Still open for the owner before the production run.** (1) The 46 cross-currency transfer legs are withheld: Buxfer stores one amount and no rate, so a rule is still needed. (2) `settlement` and `loan` row types (6 rows) have no mapping. (3) Buxfer budget type 2 (3 budgets) and two-month periods (3) are skipped until their meaning is confirmed. (4) The 6 `create` entries for closed accounts were typed from their names for the demo and must be reviewed.
+- **Still open for the owner before the production run.** (1) The 46 cross-currency transfer legs are withheld: Buxfer stores one amount and no rate, so a rule is still needed. (2) `settlement` and `loan` row types (6 rows) have no mapping. (settled: `settlement` rows map as one-sided transfers out of their account, §7; `loan` stays unmapped and withheld.) (3) Buxfer budget type 2 (3 budgets) and two-month periods (3) are skipped until their meaning is confirmed. (4) The 6 `create` entries for closed accounts were typed from their names for the demo and must be reviewed.
 
 ### Second end-to-end run (2026-12-08): moneyman → Buxfer → ETL → fresh Goaldy
 
