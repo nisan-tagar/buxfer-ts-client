@@ -151,7 +151,7 @@ Edit complete — successful batches: 1, failed: 0
 ## Loading a snapshot into Goaldy
 
 ```bash
-npm run etl -- load --snapshot latest [--out snapshots] [--tags keep|replace] [--dry-run] [--reset] [--skip transactions|balances|budgets]...
+npm run etl -- load --snapshot latest [--out snapshots] [--tags keep|replace|none] [--dry-run] [--reset] [--skip transactions|balances|budgets]...
 npm run etl -- run [--from YYYY-MM-DD] [--out snapshots] [same flags]   # extract, then load that snapshot
 ```
 
@@ -160,7 +160,7 @@ npm run etl -- run [--from YYYY-MM-DD] [--out snapshots] [same flags]   # extrac
 ```jsonc
 {
   "goaldy": { "baseUrl": "http://localhost:3100", "tokenEnv": "GOALDY_TOKEN" },
-  "load": { "tags": "replace" }, // "keep" | "replace": what to do with tags of already-loaded transactions
+  "load": { "tags": "replace" }, // "keep" | "replace" | "none": what to do with tags of already-loaded transactions (none: load rows untagged)
   "accounts": {
     // keyed by Buxfer account id: pin to a Goaldy account, or leave the account out of the load
     "1001": { "goaldyAccountId": "acc_example_1" },
@@ -176,7 +176,8 @@ Steps, in order: (reset), resolve accounts (matched by account number, then name
 
 - `--dry-run` performs only reads, prints the account resolution table, tags to create, planned batches, withheld rows per reason and, per ledger account, `Buxfer balance / loaded sum / expected adjustment / withheld`, then the planned report under a `DRY RUN` banner. Nothing is written. With `--reset`, the dry-run resolution table is computed against the current (un-wiped) Goaldy accounts, so it may say "matched" where the real reset run will create.
 - `--reset` is destructive: it calls `DELETE /api/data` with `{ confirm: "DELETE" }` on the Goaldy instance first, wiping its financial data. Combine with `--dry-run` to see it announced without running it.
-- `--tags keep|replace` overrides `load.tags`.
+- `--tags keep|replace|none` overrides `load.tags`. `none` sends the rows without Buxfer tags and never clears tags already in Goaldy.
+- **Cutover recipe.** (a) Migration runs pass the Buxfer tags (`--tags replace`). (b) After cutover, either run `POST /api/rules/rerun` once in Goaldy (preview with `GET /api/rules/rerun`): ETL-written tags are `category_source api`, so rules may replace them, while hand-set `user` tags are protected unless `rules_overwrite_manual_tags` is on; or load with `--tags none` and the `process_rules_on_ingest` household setting on, so Goaldy tags the rows itself (its on-ingest rule pass only sees untagged rows).
 - `--skip` drops a step (repeatable).
 - The report is printed and, on a real run, written as `report.json` next to the snapshot. It counts accounts matched/created/skipped/refused, tags created, transactions created/skipped/errors/withheld, transfers linked, balances, valuations and budgets.
 

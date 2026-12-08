@@ -76,6 +76,11 @@ describe("parseArgs", () => {
     );
   });
 
+  it("accepts --tags none", () =>
+    expect(
+      parseArgs(["load", "--snapshot", "x", "--tags", "none"]),
+    ).toMatchObject({ tags: "none" }));
+
   it("refuses a bad --tags", () =>
     expect(() =>
       parseArgs(["load", "--snapshot", "x", "--tags", "bogus"]),

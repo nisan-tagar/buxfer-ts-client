@@ -1,7 +1,7 @@
 import { isValid, parse } from "date-fns";
 
 export type EtlStep = "transactions" | "balances" | "budgets";
-export type TagsMode = "keep" | "replace";
+export type TagsMode = "keep" | "replace" | "none";
 
 export type EtlArgs =
   | { command: "extract"; from?: string; out: string }
@@ -29,8 +29,8 @@ export type ExtractArgs = Extract<EtlArgs, { command: "extract" }>;
 export const USAGE = [
   "Usage:",
   "  etl extract [--from YYYY-MM-DD] [--out <dir>]",
-  "  etl load --snapshot <dir|latest> [--out <dir>] [--tags keep|replace] [--dry-run] [--reset] [--skip transactions|balances|budgets]...",
-  "  etl run [--from YYYY-MM-DD] [--out <dir>] [--tags keep|replace] [--dry-run] [--reset] [--skip transactions|balances|budgets]...",
+  "  etl load --snapshot <dir|latest> [--out <dir>] [--tags keep|replace|none] [--dry-run] [--reset] [--skip transactions|balances|budgets]...",
+  "  etl run [--from YYYY-MM-DD] [--out <dir>] [--tags keep|replace|none] [--dry-run] [--reset] [--skip transactions|balances|budgets]...",
 ].join("\n");
 
 export class UsageError extends Error {}
@@ -114,8 +114,15 @@ export function parseArgs(argv: string[]): EtlArgs {
   }
 
   const rawTags = flags["--tags"];
-  if (rawTags !== undefined && rawTags !== "keep" && rawTags !== "replace") {
-    throw new UsageError(`--tags must be keep or replace, got ${rawTags}`);
+  if (
+    rawTags !== undefined &&
+    rawTags !== "keep" &&
+    rawTags !== "replace" &&
+    rawTags !== "none"
+  ) {
+    throw new UsageError(
+      `--tags must be keep, replace or none, got ${rawTags}`,
+    );
   }
   const tags: TagsMode | undefined = rawTags;
   const skip = new Set<EtlStep>();

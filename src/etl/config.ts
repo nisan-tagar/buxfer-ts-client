@@ -5,7 +5,7 @@ import { ACCOUNT_TYPE_MAP } from "./map/accounts";
 
 export interface EtlConfig {
   goaldy: { baseUrl: string; tokenEnv: string };
-  load: { tags: "keep" | "replace" };
+  load: { tags: "keep" | "replace" | "none" };
   accounts: Record<string, AccountOverride>;
 }
 
@@ -78,12 +78,16 @@ export function loadEtlConfig(
     return fail("goaldy.tokenEnv is required (a non-empty string)");
   }
 
-  let tags: "keep" | "replace" = "replace";
+  let tags: "keep" | "replace" | "none" = "replace";
   if (raw.load !== undefined) {
     if (!isObject(raw.load)) return fail("load must be an object");
     if (raw.load.tags !== undefined) {
-      if (raw.load.tags !== "keep" && raw.load.tags !== "replace") {
-        return fail('load.tags must be "keep" or "replace"');
+      if (
+        raw.load.tags !== "keep" &&
+        raw.load.tags !== "replace" &&
+        raw.load.tags !== "none"
+      ) {
+        return fail('load.tags must be "keep", "replace" or "none"');
       }
       tags = raw.load.tags;
     }

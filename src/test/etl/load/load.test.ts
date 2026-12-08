@@ -44,6 +44,22 @@ const order = (calls: { method: string }[]) => {
 };
 
 describe("loadSnapshot", () => {
+  it("tags none loads untagged rows and never clears existing tags", async () => {
+    const api = fakeGoaldyApi();
+    const r = await loadSnapshot(api, snapshot, config, opts({ tags: "none" }));
+    const ingests = api.calls.filter((c) => c.method === "ingest");
+    expect(ingests.length).toBeGreaterThan(0);
+    for (const c of ingests) {
+      const [batch, options] = c.args as [
+        { tags?: unknown }[],
+        { onExisting: { tags: string } },
+      ];
+      expect(options.onExisting.tags).toBe("keep");
+      for (const i of batch) expect("tags" in i).toBe(false);
+    }
+    expect(r.transactions.untaggedAmbiguous).toBe(0);
+  });
+
   it("runs accounts, tags, transactions, balances, budgets in order", async () => {
     const api = fakeGoaldyApi();
     const r = await loadSnapshot(api, snapshot, config, opts());

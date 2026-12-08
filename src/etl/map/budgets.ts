@@ -6,6 +6,7 @@ export type BudgetPeriod =
   | "monthly"
   | "weekly"
   | "biweekly"
+  | "bimonthly"
   | "quarterly"
   | "annually";
 
@@ -13,8 +14,14 @@ const PERIODS = new Map<string, BudgetPeriod>([
   ["1 month", "monthly"],
   ["1 week", "weekly"],
   ["2 week", "biweekly"],
+  ["2 month", "bimonthly"],
   ["3 month", "quarterly"],
   ["1 year", "annually"],
+]);
+
+const TYPES = new Map<number, "expense" | "income">([
+  [1, "expense"],
+  [2, "income"],
 ]);
 
 export interface MappedBudget {
@@ -22,6 +29,7 @@ export interface MappedBudget {
   amount: number;
   currency: string;
   period: string;
+  type: "expense" | "income";
 }
 
 export interface SkippedBudget {
@@ -54,7 +62,9 @@ export function mapBudgets(
     const skip = (reason: string) =>
       skipped.push({ buxferId: String(budget.id), reason });
 
-    if (budget.type !== 1) {
+    // Buxfer budget type 1 = expense, 2 = income.
+    const type = TYPES.get(budget.type);
+    if (type === undefined) {
       skip(`unsupported budget type ${budget.type}`);
       continue;
     }
@@ -91,7 +101,7 @@ export function mapBudgets(
       continue;
     }
 
-    set.push({ tagId, amount, currency: defaultCurrency, period });
+    set.push({ tagId, amount, currency: defaultCurrency, period, type });
   }
 
   return { set, skipped };

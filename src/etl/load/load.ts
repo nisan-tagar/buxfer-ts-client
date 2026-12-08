@@ -22,7 +22,7 @@ import { executeAccountPlan, RefusalError } from "./resolveAccounts";
 export interface LoadOptions {
   dryRun: boolean;
   reset: boolean;
-  tags: "keep" | "replace";
+  tags: "keep" | "replace" | "none";
   skip: Set<EtlStep>;
   log: (line: string) => void;
 }
@@ -191,6 +191,7 @@ export async function loadSnapshot(
   const mapped = mapTransactions(snapshot, accountMap, goaldyTypeOf, paths, {
     batchSize: BATCH_SIZE,
     absentCurrency,
+    tagsMode: opts.tags,
   });
   const withheld: Record<string, number> = {};
   for (const w of mapped.withheld) {
@@ -221,7 +222,11 @@ export async function loadSnapshot(
     tx.created = planned;
     log(`transactions: ${planned} items in ${mapped.batches.length} batches`);
   } else {
-    tx = await loadTransactions(api, mapped.batches, opts.tags);
+    tx = await loadTransactions(
+      api,
+      mapped.batches,
+      opts.tags === "none" ? "keep" : opts.tags,
+    );
   }
   const { transfers, ...txRest } = tx;
   const transactions: LoadReport["transactions"] = {
@@ -308,7 +313,8 @@ export async function loadSnapshot(
             cur !== null &&
             cur.amount === b.amount &&
             cur.currency === b.currency &&
-            cur.period === b.period
+            cur.period === b.period &&
+            cur.type === b.type
           ) {
             unchanged++;
           } else set++;

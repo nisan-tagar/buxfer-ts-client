@@ -56,6 +56,7 @@ interface Ctx {
   currencyOf: Map<string, string | null>;
   absent: Set<string>;
   tags: ReturnType<typeof tagPaths>;
+  tagsMode: "keep" | "replace" | "none";
   out: MappedTransactions;
   built: Built[];
 }
@@ -71,6 +72,11 @@ function legsOf(trx: BuxferTransaction): Leg[] {
       legs.push({ buxferAccountId: String(trx.toAccount.id), sign: 1 });
     }
     return legs;
+  }
+  // Buxfer's legacy `settlement` row (positive amount, no from/to account) is
+  // read as money leaving its account: a one-sided transfer out.
+  if (trx.type === "settlement") {
+    return [{ buxferAccountId: String(trx.accountId), sign: -1 }];
   }
   const sign = TYPE_TABLE[trx.type]?.sign ?? 1;
   return [{ buxferAccountId: String(trx.accountId), sign }];
@@ -113,7 +119,11 @@ function classifyRow(trx: BuxferTransaction): string | null {
   if (trx.status !== "cleared" && trx.status !== "reconciled") return "pending";
   if (trx.isFutureDated === true) return "future-dated";
   if (trx.amount === 0) return "zero amount";
-  if (trx.type !== "transfer" && TYPE_TABLE[trx.type] === undefined) {
+  if (
+    trx.type !== "transfer" &&
+    trx.type !== "settlement" &&
+    TYPE_TABLE[trx.type] === undefined
+  ) {
     return `unmapped type ${trx.type}`;
   }
   return null;
@@ -128,6 +138,9 @@ function commonFields(ctx: Ctx, trx: BuxferTransaction) {
   const split = (trx.description ?? "").includes(" | ")
     ? moneymanJoinSplit(trx.description ?? "")
     : { description: trx.description ?? "", notes: null };
+  if (ctx.tagsMode === "none") {
+    return { description: split.description, notes: split.notes, tags: [] };
+  }
   const found = pathsForTagNames(names, ctx.tags);
   if (found.ambiguous.length > 0) ctx.out.untaggedAmbiguous++;
   return {
@@ -199,7 +212,7 @@ function plainItem(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
 function oneSidedTransfer(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
   const goaldyId = ctx.accountMap.get(leg.buxferAccountId);
   if (goaldyId === undefined) {
-    return withhold(ctx, trx, unloadedReason(ctx, [leg]));
+    return withhold(ctx, trx, unloadedReason(ctx, [leg]), [leg]);
   }
   const signed = leg.sign * Math.abs(trx.amount);
   const goaldyType = ctx.goaldyTypeOf.get(goaldyId) ?? "";
@@ -207,7 +220,7 @@ function oneSidedTransfer(ctx: Ctx, trx: BuxferTransaction, leg: Leg): void {
     return record(ctx, leg.buxferAccountId, trx.date, signed);
   }
   const currency = ctx.currencyOf.get(leg.buxferAccountId);
-  if (!currency) return withhold(ctx, trx, "no currency");
+  if (!currency) return withhold(ctx, trx, "no currency", [leg]);
   const adjustment =
     LEDGER_TYPES.has(goaldyType) && trx.description === "Opening balance"
       ? "opening"
@@ -232,9 +245,12 @@ function twoSidedTransfer(ctx: Ctx, trx: BuxferTransaction, legs: Leg[]): void {
   if (mapped.length === 2 && currencies.some((c) => !c)) {
     return withhold(ctx, trx, "no currency");
   }
-  // Both currencies known (mapped or not): a mismatch is withheld (spec §7).
+  // Both currencies known (mapped or not) and different: Buxfer stores one
+  // amount, in the from account's currency, and credits nothing to the
+  // receiving side, so only the from leg is loaded, as a one-sided transfer;
+  // the receiving account's balance/valuation step covers its side (spec §7).
   if (currencies[0] && currencies[1] && currencies[0] !== currencies[1]) {
-    return withhold(ctx, trx, "cross-currency transfer");
+    return oneSidedTransfer(ctx, trx, legs[0]);
   }
   const common = commonFields(ctx, trx);
   for (const leg of mapped) {
@@ -289,7 +305,12 @@ export function mapTransactions(
   accountMap: Map<string, string>,
   goaldyTypeOf: Map<string, string>,
   tags: ReturnType<typeof tagPaths>,
-  opts: { batchSize: number; absentCurrency?: Map<string, string> },
+  opts: {
+    batchSize: number;
+    absentCurrency?: Map<string, string>;
+    /** `none` sends no tags at all (Goaldy's rules tag the rows). */
+    tagsMode?: "keep" | "replace" | "none";
+  },
 ): MappedTransactions {
   const currencyOf = new Map(
     snapshot.accounts.map((a) => [
@@ -318,6 +339,7 @@ export function mapTransactions(
     currencyOf,
     absent,
     tags,
+    tagsMode: opts.tagsMode ?? "replace",
     out,
     built: [],
   };
@@ -330,6 +352,8 @@ export function mapTransactions(
       withhold(ctx, trx, reason);
     } else if (trx.type === "transfer") {
       transferItems(ctx, trx);
+    } else if (trx.type === "settlement") {
+      oneSidedTransfer(ctx, trx, legsOf(trx)[0]);
     } else {
       plainItem(ctx, trx, legsOf(trx)[0]);
     }
