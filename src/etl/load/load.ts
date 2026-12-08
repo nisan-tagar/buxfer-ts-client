@@ -65,7 +65,7 @@ export async function loadSnapshot(
 ): Promise<LoadReport> {
   const { dryRun, log } = opts;
 
-  if (opts.reset) {
+  if (opts.reset && !dryRun) {
     // A refusal aborts before any write, so check against the current
     // accounts before the wipe destroys them.
     const refused = refusalsOf(
@@ -77,9 +77,9 @@ export async function loadSnapshot(
       ),
     );
     if (refused.length > 0) throw new RefusalError(refused);
-    if (dryRun) log("would reset: DELETE /api/data");
-    else await api.deleteFinancialData();
+    await api.deleteFinancialData();
   }
+  if (opts.reset && dryRun) log("would reset: DELETE /api/data");
 
   // Accounts
   const goaldyAccounts = await api.listAccounts();

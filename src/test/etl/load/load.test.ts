@@ -184,6 +184,24 @@ describe("loadSnapshot", () => {
       expect(api.state.accounts).toHaveLength(1);
     });
 
+    it("dry-run with reset logs the table, then refuses, without deleting", async () => {
+      const api = mismatched();
+      const lines: string[] = [];
+      await expect(
+        loadSnapshot(
+          api,
+          snapshot,
+          config,
+          opts({ dryRun: true, reset: true, log: (l) => lines.push(l) }),
+        ),
+      ).rejects.toBeInstanceOf(RefusalError);
+      expect(lines).toContain("Account resolution");
+      expect(lines.join("\n")).toMatch(/-> refuse \(/);
+      expect(api.calls.map((c) => c.method)).not.toContain(
+        "deleteFinancialData",
+      );
+    });
+
     it("dry-run logs the resolution table before refusing", async () => {
       const api = mismatched();
       const lines: string[] = [];
