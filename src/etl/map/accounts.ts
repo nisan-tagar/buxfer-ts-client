@@ -17,17 +17,21 @@ export function extractAccountNumber(name: string): string | null {
   return /^(\d{4,})/.exec(name)?.[1] ?? null;
 }
 
-/** Split a moneyman description on the first " | " into description and notes. */
+/**
+ * Split a moneyman-joined description on the first " | " (space-pipe-space)
+ * into description and notes, trimming both sides. No separator: unchanged.
+ */
 export function moneymanJoinSplit(description: string): {
   description: string;
   notes: string | null;
 } {
   const i = description.indexOf(" | ");
   if (i < 0) return { description, notes: null };
-  return {
-    description: description.slice(0, i),
-    notes: description.slice(i + 3),
-  };
+  const head = description.slice(0, i).trim();
+  const tail = description.slice(i + 3).trim();
+  // A stray separator must not make an empty description (a natural-key field).
+  if (head === "") return { description: description.trim(), notes: null };
+  return { description: head, notes: tail === "" ? null : tail };
 }
 
 export type AccountAction =

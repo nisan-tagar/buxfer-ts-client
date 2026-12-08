@@ -46,6 +46,14 @@ describe("synthetic snapshot fixture", () => {
       ),
     ).toBe(true);
     expect(snap.transactions.some((t) => t.isFutureDated)).toBe(true);
+    expect(
+      snap.transactions.some(
+        (t) =>
+          t.description.includes(" | ") &&
+          !t.tagNames?.includes("added-by-moneyman-etl") &&
+          (t.tagNames?.length ?? 0) > 0,
+      ),
+    ).toBe(true);
     expect(snap.manifest.counts.transactions).toBe(snap.transactions.length);
   });
 

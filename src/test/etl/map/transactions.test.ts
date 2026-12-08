@@ -130,6 +130,67 @@ describe("mapTransactions", () => {
     expect(i.tags).toBeUndefined();
   });
 
+  describe("joined descriptions", () => {
+    const row = (description: string, tagNames: string[]) =>
+      ({
+        id: 9200,
+        date: "2024-02-01",
+        accountId: 1001,
+        description,
+        amount: 10,
+        type: "expense",
+        status: "cleared",
+        tags: "",
+        tagNames,
+      }) as unknown as BuxferTransaction;
+    const one = (description: string, tagNames: string[]) =>
+      byExt(
+        run(fullMap(), 1000, {
+          ...snapshot,
+          transactions: [row(description, tagNames)],
+        }),
+        9200,
+      )[0];
+
+    it("splits a row with real tags and no marker, keeping its tags", () => {
+      const i = one("Grocer | receipt 123", ["Living / Food / Dining"]);
+      expect(i.description).toBe("Grocer");
+      expect(i.notes).toBe("receipt 123");
+      expect(i.tags).toEqual(["Living / Food / Dining"]);
+    });
+
+    it("still splits a marker-tagged row", () => {
+      const i = one("Grocer | receipt 123", ["added-by-moneyman-etl"]);
+      expect(i.description).toBe("Grocer");
+      expect(i.notes).toBe("receipt 123");
+      expect(i.tags).toBeUndefined();
+    });
+
+    it("leaves a description without a separator unchanged, with no notes key", () => {
+      const i = one("Grocer|receipt", ["Living / Food / Dining"]);
+      expect(i.description).toBe("Grocer|receipt");
+      expect("notes" in i).toBe(false);
+    });
+
+    it("writes no notes key when the right side is empty", () => {
+      const i = one("Grocer | ", []);
+      expect(i.description).toBe("Grocer");
+      expect("notes" in i).toBe(false);
+    });
+
+    it("keeps the whole description when the left side is empty", () => {
+      const i = one(" | x", []);
+      expect(i.description).toBe("| x");
+      expect("notes" in i).toBe(false);
+    });
+
+    it("splits at the first separator only", () => {
+      const i = one("Grocer | a | b", []);
+      expect(i.description).toBe("Grocer");
+      expect(i.notes).toBe("a | b");
+    });
+  });
+
   it("tags the Fees row by its full-path name, once", () => {
     const i = byExt(r, 5019)[0];
     expect(i.tags).toEqual(["Living / Bills / Fees"]);

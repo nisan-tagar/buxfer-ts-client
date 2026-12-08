@@ -345,20 +345,6 @@
   {
     "id": 5023,
     "status": "cleared",
-    "description": "pebble studio",
-    "amount": 3690.93,
-    "accountId": 1001,
-    "accountName": "4821-Alder Bank Everyday",
-    "date": "2024-08-18",
-    "type": "income",
-    "isPending": false,
-    "isFutureDated": false,
-    "tags": "",
-    "tagNames": []
-  },
-  {
-    "id": 5024,
-    "status": "cleared",
     "description": "harbor market",
     "amount": 4385.79,
     "accountId": 1001,
@@ -369,6 +355,22 @@
     "isFutureDated": false,
     "tags": "",
     "tagNames": []
+  },
+  {
+    "id": 5024,
+    "status": "cleared",
+    "description": "grocer corner | receipt 123",
+    "amount": 1432.67,
+    "accountId": 1003,
+    "accountName": "930112345-Cedar Card Gold",
+    "date": "2024-08-23",
+    "type": "expense",
+    "isPending": false,
+    "isFutureDated": false,
+    "tags": "Living / Food / Dining",
+    "tagNames": [
+      "Living / Food / Dining"
+    ]
   },
   {
     "id": 5025,
@@ -807,16 +809,14 @@
     "status": "cleared",
     "description": "juniper kiosk",
     "amount": 344.69,
-    "accountId": 1001,
-    "accountName": "4821-Alder Bank Everyday",
+    "accountId": 1003,
+    "accountName": "930112345-Cedar Card Gold",
     "date": "2026-06-16",
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Finance / Banking / Interest",
-    "tagNames": [
-      "Finance / Banking / Interest"
-    ]
+    "tags": "",
+    "tagNames": []
   },
   {
     "id": 5055,

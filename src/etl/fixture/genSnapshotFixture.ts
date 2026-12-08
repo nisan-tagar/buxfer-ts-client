@@ -255,6 +255,13 @@ export function generateFixtureSnapshot(seed = 20261206): Snapshot {
     ),
   );
 
+  // A moneyman-joined row Buxfer rules retagged: real tag, no marker.
+  add(
+    base(card, "expense", "grocer corner | receipt 123", 235, amount(), [
+      "Living / Food / Dining",
+    ]),
+  );
+
   // Fill to about 60 with PRNG rows.
   const spenders = [checking, card, savings];
   while (rows.length < 60) {

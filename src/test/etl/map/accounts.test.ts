@@ -63,6 +63,9 @@ describe("moneymanJoinSplit", () => {
   it.each([
     ["a | b", { description: "a", notes: "b" }],
     ["a | b | c", { description: "a", notes: "b | c" }],
+    [" a  |  b ", { description: "a", notes: "b" }],
+    ["Grocer | ", { description: "Grocer", notes: null }],
+    [" | x", { description: "| x", notes: null }],
     ["plain", { description: "plain", notes: null }],
     ["a|b", { description: "a|b", notes: null }],
   ])("%s", (input, expected) => {
