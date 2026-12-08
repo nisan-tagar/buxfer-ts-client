@@ -36,3 +36,8 @@ export type {
   SnapshotManifest,
 } from "./etl/snapshot";
 export type { BuxferAccountDetails } from "./apix/accounts";
+export { loadSnapshot } from "./etl/load/load";
+export { GoaldyClient, GoaldyHttpError } from "./etl/goaldy/client";
+export { RefusalError } from "./etl/load/resolveAccounts";
+export { renderReport } from "./etl/load/report";
+export type { LoadReport } from "./etl/load/report";

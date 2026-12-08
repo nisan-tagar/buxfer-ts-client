@@ -1,24 +1,98 @@
 [
   {
-    "id": "3001",
-    "name": "Groceries budget",
-    "limit": "1500",
-    "remaining": 600,
-    "period": "monthly",
-    "currentPeriod": "Dec 2026",
-    "tags": "Groceries",
-    "keywords": []
+    "id": 3001,
+    "budgetId": 3001,
+    "name": "Living / Food / Groceries",
+    "tagId": 2003,
+    "tag": {
+      "id": 2003,
+      "name": "Living / Food / Groceries",
+      "relativeName": "Groceries",
+      "parentId": 2002
+    },
+    "limit": 1500,
+    "spent": 500,
+    "balance": 1000,
+    "periodSize": 1,
+    "periodUnit": "month",
+    "period": "Dec",
+    "startDate": "2026-01-01",
+    "stopDate": null,
+    "type": 1,
+    "editMode": 0,
+    "isRolledOver": 0,
+    "eventId": null
   },
   {
-    "id": "3002",
-    "name": "Food budget",
-    "limit": "2500",
-    "remaining": 1100,
-    "period": "monthly",
-    "currentPeriod": "Dec 2026",
-    "tags": "Food",
-    "keywords": [
-      "orchid"
-    ]
+    "id": 3002,
+    "budgetId": 3002,
+    "name": "Living / Food",
+    "tagId": 2002,
+    "tag": {
+      "id": 2002,
+      "name": "Living / Food",
+      "relativeName": "Food",
+      "parentId": 2001
+    },
+    "limit": 2500,
+    "spent": 833,
+    "balance": 1667,
+    "periodSize": 1,
+    "periodUnit": "month",
+    "period": "Dec",
+    "startDate": "2026-01-01",
+    "stopDate": null,
+    "type": 1,
+    "editMode": 0,
+    "isRolledOver": 0,
+    "eventId": null
+  },
+  {
+    "id": 3003,
+    "budgetId": 3003,
+    "name": "Living / Bills / Utilities",
+    "tagId": 2007,
+    "tag": {
+      "id": 2007,
+      "name": "Living / Bills / Utilities",
+      "relativeName": "Utilities",
+      "parentId": 2005
+    },
+    "limit": 400,
+    "spent": 133,
+    "balance": 267,
+    "periodSize": 2,
+    "periodUnit": "month",
+    "period": "Dec",
+    "startDate": "2026-01-01",
+    "stopDate": null,
+    "type": 1,
+    "editMode": 0,
+    "isRolledOver": 0,
+    "eventId": null
+  },
+  {
+    "id": 3004,
+    "budgetId": 3004,
+    "name": "Leisure / Travel / Flights",
+    "tagId": 2014,
+    "tag": {
+      "id": 2014,
+      "name": "Leisure / Travel / Flights",
+      "relativeName": "Flights",
+      "parentId": 2013
+    },
+    "limit": 900,
+    "spent": 300,
+    "balance": 600,
+    "periodSize": 1,
+    "periodUnit": "month",
+    "period": "Dec",
+    "startDate": "2026-01-01",
+    "stopDate": null,
+    "type": 2,
+    "editMode": 0,
+    "isRolledOver": 0,
+    "eventId": null
   }
 ]

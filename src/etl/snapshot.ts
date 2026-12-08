@@ -9,9 +9,21 @@ import {
 } from "../interface";
 import { BuxferAccountDetails } from "../apix/accounts";
 
-export type SnapshotAccount = BuxferAccount & {
+type Id = string | number;
+
+/** Buxfer returns numeric ids; the library's public types say string. */
+export type SnapshotAccount = Omit<BuxferAccount, "id"> & {
+  id: Id;
   details: BuxferAccountDetails | null;
 };
+
+/** `name` is the full path ("Kids / Activities"), `relativeName` the leaf. */
+export type SnapshotTag = Omit<BuxferTag, "id" | "parentId"> & {
+  id: Id;
+  parentId: Id | null;
+};
+
+export type SnapshotBudget = BuxferBudget;
 
 export interface SnapshotManifest {
   pulledAt: string;
@@ -30,10 +42,10 @@ export interface SnapshotManifest {
 export interface Snapshot {
   manifest: SnapshotManifest;
   accounts: SnapshotAccount[];
-  tags: BuxferTag[];
+  tags: SnapshotTag[];
   transactions: BuxferTransaction[];
   rules: BuxferRule[];
-  budgets: BuxferBudget[];
+  budgets: SnapshotBudget[];
 }
 
 export const FILE_KEYS = [

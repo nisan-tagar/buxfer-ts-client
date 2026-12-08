@@ -1,92 +1,92 @@
 [
   {
-    "id": "2001",
+    "id": 2001,
     "name": "Living",
-    "parentId": "-1",
+    "parentId": -1,
     "relativeName": "Living"
   },
   {
-    "id": "2002",
-    "name": "Food",
-    "parentId": "2001",
+    "id": 2002,
+    "name": "Living / Food",
+    "parentId": 2001,
     "relativeName": "Food"
   },
   {
-    "id": "2003",
-    "name": "Groceries",
-    "parentId": "2002",
+    "id": 2003,
+    "name": "Living / Food / Groceries",
+    "parentId": 2002,
     "relativeName": "Groceries"
   },
   {
-    "id": "2004",
-    "name": "Dining",
-    "parentId": "2002",
+    "id": 2004,
+    "name": "Living / Food / Dining",
+    "parentId": 2002,
     "relativeName": "Dining"
   },
   {
-    "id": "2005",
-    "name": "Bills",
-    "parentId": "2001",
+    "id": 2005,
+    "name": "Living / Bills",
+    "parentId": 2001,
     "relativeName": "Bills"
   },
   {
-    "id": "2006",
-    "name": "Fees",
-    "parentId": "2005",
+    "id": 2006,
+    "name": "Living / Bills / Fees",
+    "parentId": 2005,
     "relativeName": "Fees"
   },
   {
-    "id": "2007",
-    "name": "Utilities",
-    "parentId": "2005",
+    "id": 2007,
+    "name": "Living / Bills / Utilities",
+    "parentId": 2005,
     "relativeName": "Utilities"
   },
   {
-    "id": "2008",
+    "id": 2008,
     "name": "Finance",
-    "parentId": "-1",
+    "parentId": -1,
     "relativeName": "Finance"
   },
   {
-    "id": "2009",
-    "name": "Banking",
-    "parentId": "2008",
+    "id": 2009,
+    "name": "Finance / Banking",
+    "parentId": 2008,
     "relativeName": "Banking"
   },
   {
-    "id": "2010",
-    "name": "Fees",
-    "parentId": "2009",
+    "id": 2010,
+    "name": "Finance / Banking / Fees",
+    "parentId": 2009,
     "relativeName": "Fees"
   },
   {
-    "id": "2011",
-    "name": "Interest",
-    "parentId": "2009",
+    "id": 2011,
+    "name": "Finance / Banking / Interest",
+    "parentId": 2009,
     "relativeName": "Interest"
   },
   {
-    "id": "2012",
+    "id": 2012,
     "name": "Leisure",
-    "parentId": "-1",
+    "parentId": -1,
     "relativeName": "Leisure"
   },
   {
-    "id": "2013",
-    "name": "Travel",
-    "parentId": "2012",
+    "id": 2013,
+    "name": "Leisure / Travel",
+    "parentId": 2012,
     "relativeName": "Travel"
   },
   {
-    "id": "2014",
-    "name": "Flights",
-    "parentId": "2013",
+    "id": 2014,
+    "name": "Leisure / Travel / Flights",
+    "parentId": 2013,
     "relativeName": "Flights"
   },
   {
-    "id": "2015",
+    "id": 2015,
     "name": "added-by-moneyman-etl",
-    "parentId": "-1",
+    "parentId": -1,
     "relativeName": "added-by-moneyman-etl"
   }
 ]

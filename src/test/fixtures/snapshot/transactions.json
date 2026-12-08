@@ -4,12 +4,14 @@
     "status": "cleared",
     "description": "Opening balance",
     "amount": 1659.29,
-    "accountId": 1001,
-    "accountName": "4821-Alder Bank Everyday",
     "date": "2024-01-01",
-    "type": "income",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1001,
+      "name": "4821-Alder Bank Everyday"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -18,12 +20,14 @@
     "status": "cleared",
     "description": "Opening balance",
     "amount": 2505.95,
-    "accountId": 1007,
-    "accountName": "Retirement pot",
     "date": "2024-01-02",
-    "type": "income",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1007,
+      "name": "Retirement pot"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -32,12 +36,14 @@
     "status": "cleared",
     "description": "Opening balance",
     "amount": 1144.16,
-    "accountId": 1005,
-    "accountName": "6604-Fir Lending Car loan",
     "date": "2024-01-03",
-    "type": "income",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1005,
+      "name": "6604-Fir Lending Car loan"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -85,7 +91,7 @@
   },
   {
     "id": 5007,
-    "status": "cleared",
+    "status": "reconciled",
     "description": "orchid market",
     "amount": 2083.16,
     "accountId": 1001,
@@ -94,9 +100,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Groceries",
+    "tags": "Living / Food / Groceries",
     "tagNames": [
-      "Groceries"
+      "Living / Food / Groceries"
     ]
   },
   {
@@ -144,9 +150,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Utilities",
+    "tags": "Living / Bills / Utilities",
     "tagNames": [
-      "Utilities"
+      "Living / Bills / Utilities"
     ]
   },
   {
@@ -212,9 +218,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Interest",
+    "tags": "Finance / Banking / Interest",
     "tagNames": [
-      "Interest"
+      "Finance / Banking / Interest"
     ]
   },
   {
@@ -242,9 +248,9 @@
     "type": "refund",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Dining",
+    "tags": "Living / Food / Dining",
     "tagNames": [
-      "Dining"
+      "Living / Food / Dining"
     ]
   },
   {
@@ -286,10 +292,10 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Fees, Fees",
+    "tags": "Living / Bills / Fees, Living / Bills / Fees",
     "tagNames": [
-      "Fees",
-      "Fees"
+      "Living / Bills / Fees",
+      "Living / Bills / Fees"
     ]
   },
   {
@@ -389,9 +395,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Utilities",
+    "tags": "Living / Bills / Utilities",
     "tagNames": [
-      "Utilities"
+      "Living / Bills / Utilities"
     ]
   },
   {
@@ -433,9 +439,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Utilities",
+    "tags": "Living / Bills / Utilities",
     "tagNames": [
-      "Utilities"
+      "Living / Bills / Utilities"
     ]
   },
   {
@@ -449,9 +455,9 @@
     "type": "income",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Flights",
+    "tags": "Leisure / Travel / Flights",
     "tagNames": [
-      "Flights"
+      "Leisure / Travel / Flights"
     ]
   },
   {
@@ -487,12 +493,14 @@
     "status": "cleared",
     "description": "Balance adjustment",
     "amount": 1868.77,
-    "accountId": 1001,
-    "accountName": "4821-Alder Bank Everyday",
     "date": "2024-10-27",
-    "type": "expense",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1001,
+      "name": "4821-Alder Bank Everyday"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -501,12 +509,14 @@
     "status": "cleared",
     "description": "Balance adjustment",
     "amount": 162.35,
-    "accountId": 1007,
-    "accountName": "Retirement pot",
     "date": "2024-11-03",
-    "type": "expense",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "fromAccount": {
+      "id": 1007,
+      "name": "Retirement pot"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -515,12 +525,14 @@
     "status": "cleared",
     "description": "Balance adjustment",
     "amount": 1871.69,
-    "accountId": 1005,
-    "accountName": "6604-Fir Lending Car loan",
     "date": "2024-11-10",
-    "type": "expense",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1005,
+      "name": "6604-Fir Lending Car loan"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -549,9 +561,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Dining",
+    "tags": "Living / Food / Dining",
     "tagNames": [
-      "Dining"
+      "Living / Food / Dining"
     ]
   },
   {
@@ -573,12 +585,14 @@
     "status": "cleared",
     "description": "Equity Appraisal",
     "amount": 1057.31,
-    "accountId": 1006,
-    "accountName": "Maple Street flat",
     "date": "2025-02-04",
-    "type": "income",
+    "type": "transfer",
     "isPending": false,
     "isFutureDated": false,
+    "toAccount": {
+      "id": 1006,
+      "name": "Maple Street flat"
+    },
     "tags": "",
     "tagNames": []
   },
@@ -593,9 +607,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Flights",
+    "tags": "Leisure / Travel / Flights",
     "tagNames": [
-      "Flights"
+      "Leisure / Travel / Flights"
     ]
   },
   {
@@ -609,9 +623,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Flights",
+    "tags": "Leisure / Travel / Flights",
     "tagNames": [
-      "Flights"
+      "Leisure / Travel / Flights"
     ]
   },
   {
@@ -639,9 +653,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Interest",
+    "tags": "Finance / Banking / Interest",
     "tagNames": [
-      "Interest"
+      "Finance / Banking / Interest"
     ]
   },
   {
@@ -697,9 +711,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Flights",
+    "tags": "Leisure / Travel / Flights",
     "tagNames": [
-      "Flights"
+      "Leisure / Travel / Flights"
     ]
   },
   {
@@ -783,9 +797,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Utilities",
+    "tags": "Living / Bills / Utilities",
     "tagNames": [
-      "Utilities"
+      "Living / Bills / Utilities"
     ]
   },
   {
@@ -799,9 +813,9 @@
     "type": "expense",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Interest",
+    "tags": "Finance / Banking / Interest",
     "tagNames": [
-      "Interest"
+      "Finance / Banking / Interest"
     ]
   },
   {
@@ -857,9 +871,9 @@
     "type": "income",
     "isPending": false,
     "isFutureDated": false,
-    "tags": "Groceries",
+    "tags": "Living / Food / Groceries",
     "tagNames": [
-      "Groceries"
+      "Living / Food / Groceries"
     ]
   },
   {
@@ -878,6 +892,20 @@
   },
   {
     "id": 5060,
+    "status": "cleared",
+    "description": "meadow fund yield",
+    "amount": 123.45,
+    "accountId": 1007,
+    "accountName": "Retirement pot",
+    "date": "2026-10-27",
+    "type": "income",
+    "isPending": false,
+    "isFutureDated": false,
+    "tags": "",
+    "tagNames": []
+  },
+  {
+    "id": 5061,
     "status": "cleared",
     "description": "ember depot",
     "amount": 3756.97,

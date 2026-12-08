@@ -4,9 +4,9 @@
   "counts": {
     "accounts": 7,
     "tags": 15,
-    "transactions": 60,
+    "transactions": 61,
     "rules": 4,
-    "budgets": 2
+    "budgets": 4
   },
   "libraryVersion": "1.3.0",
   "defaultCurrency": "ILS"
