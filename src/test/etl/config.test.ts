@@ -30,7 +30,7 @@ describe("loadEtlConfig", () => {
       `{ "goaldy": { "baseUrl": "https://x.test", "tokenEnv": "T" } }`,
     );
     const c = loadEtlConfig(file);
-    expect(c.load.tags).toBe("replace");
+    expect(c.load.tags).toBe("keep");
     expect(c.accounts).toEqual({});
   });
 

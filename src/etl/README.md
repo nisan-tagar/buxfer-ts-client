@@ -34,7 +34,7 @@ flowchart TD
 ```
 
 - `--dry-run` runs the same plan but performs only reads against Goaldy (`GET` accounts, tag tree, budgets): it prints the account resolution table, the tags it would create, the planned batches, every withheld leg by reason and, per account, `Buxfer balance / loaded sum / expected adjustment / withheld`. Nothing is written to Goaldy and no `report.json` is produced; `run --dry-run` still extracts and writes the snapshot to disk, and `--reset` is only announced.
-- `--skip transactions|balances|budgets` leaves a step out (repeatable). `--tags keep|replace|none` decides what happens to tags on rows Goaldy already holds (`replace` is the migration default; `none` sends no tags at all so Goaldy's own rules can tag the rows).
+- `--skip transactions|balances|budgets` leaves a step out (repeatable). `--tags keep|replace|none` decides what happens to tags on rows Goaldy already holds (`keep` is the default, so a re-run never overwrites tags Goaldy already holds; `replace` re-syncs tags from Buxfer; `none` sends no tags at all so Goaldy's own rules can tag the rows).
 - Exit codes: `2` for a usage error, `1` for anything else (a refusal, a Goaldy HTTP error, a missing token), `0` otherwise.
 
 ## How a Buxfer account finds its Goaldy account

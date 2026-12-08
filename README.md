@@ -160,7 +160,7 @@ npm run etl -- run [--from YYYY-MM-DD] [--out snapshots] [same flags]   # extrac
 ```jsonc
 {
   "goaldy": { "baseUrl": "http://localhost:3100", "tokenEnv": "GOALDY_TOKEN" },
-  "load": { "tags": "replace" }, // "keep" | "replace" | "none": what to do with tags of already-loaded transactions (none: load rows untagged)
+  "load": { "tags": "keep" }, // "keep" | "replace" | "none": keep = never overwrite tags Goaldy already has (default); replace = re-sync tags from Buxfer; none = load rows untagged
   "accounts": {
     // keyed by Buxfer account id: pin to a Goaldy account, or leave the account out of the load
     "1001": { "goaldyAccountId": "acc_example_1" },
@@ -176,8 +176,8 @@ Steps, in order: (reset), resolve accounts (matched by account number, then name
 
 - `--dry-run` performs only reads, prints the account resolution table, tags to create, planned batches, withheld rows per reason and, per ledger account, `Buxfer balance / loaded sum / expected adjustment / withheld`, then the planned report under a `DRY RUN` banner. Nothing is written. With `--reset`, the dry-run resolution table is computed against the current (un-wiped) Goaldy accounts, so it may say "matched" where the real reset run will create.
 - `--reset` is destructive: it calls `DELETE /api/data` with `{ confirm: "DELETE" }` on the Goaldy instance first, wiping its financial data. Combine with `--dry-run` to see it announced without running it.
-- `--tags keep|replace|none` overrides `load.tags`. `none` sends the rows without Buxfer tags and never clears tags already in Goaldy.
-- **Cutover recipe.** (a) Migration runs pass the Buxfer tags (`--tags replace`). (b) After cutover, either run `POST /api/rules/rerun` once in Goaldy (preview with `GET /api/rules/rerun`): ETL-written tags are `category_source api`, so rules may replace them, while hand-set `user` tags are protected unless `rules_overwrite_manual_tags` is on; or load with `--tags none` and the `process_rules_on_ingest` household setting on, so Goaldy tags the rows itself (its on-ingest rule pass only sees untagged rows).
+- `--tags keep|replace|none` overrides `load.tags`. The default is `keep`: a re-run never overwrites tags Goaldy already holds. `replace` re-syncs tags from Buxfer. `none` sends the rows without Buxfer tags and never clears tags already in Goaldy.
+- **Cutover recipe.** (a) The first migration run used `--tags replace` to pass the Buxfer tags; the default is now `keep`. (b) After cutover, either run `POST /api/rules/rerun` once in Goaldy (preview with `GET /api/rules/rerun`): ETL-written tags are `category_source api`, so rules may replace them, while hand-set `user` tags are protected unless `rules_overwrite_manual_tags` is on; or load with `--tags none` and the `process_rules_on_ingest` household setting on, so Goaldy tags the rows itself (its on-ingest rule pass only sees untagged rows).
 - `--skip` drops a step (repeatable).
 - The report is printed and, on a real run, written as `report.json` next to the snapshot. It counts accounts matched/created/skipped/refused, tags created, transactions created/skipped/errors/withheld, transfers linked, balances, valuations and budgets.
 
@@ -259,6 +259,7 @@ Licensed under the MIT License. You can use this library for any kind of softwar
 
 # Change Log
 
+1.4.2 default `--tags` is `keep`: a re-run never overwrites tags Goaldy already holds
 1.4.1 ETL splits every ` | `-joined description into description + notes (the moneyman marker tag is retagged away in Buxfer)
 1.4.0 ETL load into Goaldy: accounts, tags, transactions with hints, balances, budgets; dry-run and report; BuxferBudget now matches the public API's real shape (numeric ids, tagId, limit as a number, periodSize/periodUnit) — a breaking type change for consumers reading budgets; BuxferTransaction.accountId is now optional and status widened (GET-shape honesty) — strict consumers reading GET results may need type updates
 1.3.0 Buxfer internal-API client, extract command and snapshots, rules via internal API, run:rules description guard.
