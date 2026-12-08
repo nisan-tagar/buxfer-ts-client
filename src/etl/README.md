@@ -108,3 +108,7 @@ The text report has one block per step; `report.json` beside the snapshot holds 
 - `Valuations` and `Budgets`: created / updated / unchanged counts; skipped budgets with their reason.
 
 A healthy second run reads: nothing created, every balance and valuation unchanged, every budget unchanged, every pair already linked.
+
+## Reusing the loader for another source
+
+The extract and the mappers are Buxfer-specific by nature (its two APIs, its row types, its naming conventions). The load half is not: the executors in `src/etl/load/` consume plain plan shapes (`AccountAction[]`, `IngestItem[][]`, a `BalancePlan`, `MappedBudget[]`) and talk to Goaldy's source-neutral API, and the in-memory fake, the report and the refusal/idempotency rules come with them. A second source would be a new extract plus mappers producing those same shapes, plus three small generalisations: config keys by the source's own account ids, withheld reasons naming the source instead of Buxfer, and report wording. The seam is `loadSnapshot` in `src/etl/load/load.ts`. Nobody has asked for this; it is recorded so the boundary is not lost.
