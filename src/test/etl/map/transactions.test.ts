@@ -172,6 +172,18 @@ describe("mapTransactions", () => {
       expect("notes" in i).toBe(false);
     });
 
+    it("writes no notes key when the right side is empty", () => {
+      const i = one("Grocer | ", []);
+      expect(i.description).toBe("Grocer");
+      expect("notes" in i).toBe(false);
+    });
+
+    it("keeps the whole description when the left side is empty", () => {
+      const i = one(" | x", []);
+      expect(i.description).toBe("| x");
+      expect("notes" in i).toBe(false);
+    });
+
     it("splits at the first separator only", () => {
       const i = one("Grocer | a | b", []);
       expect(i.description).toBe("Grocer");

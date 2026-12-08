@@ -27,10 +27,11 @@ export function moneymanJoinSplit(description: string): {
 } {
   const i = description.indexOf(" | ");
   if (i < 0) return { description, notes: null };
-  return {
-    description: description.slice(0, i).trim(),
-    notes: description.slice(i + 3).trim(),
-  };
+  const head = description.slice(0, i).trim();
+  const tail = description.slice(i + 3).trim();
+  // A stray separator must not make an empty description (a natural-key field).
+  if (head === "") return { description: description.trim(), notes: null };
+  return { description: head, notes: tail === "" ? null : tail };
 }
 
 export type AccountAction =
