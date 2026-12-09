@@ -12,9 +12,26 @@ export const ACCOUNT_TYPE_MAP: Record<string, string> = {
   Pension: "retirement",
 };
 
-/** Leading run of 4+ digits in a Buxfer account name, or null. */
+/**
+ * moneyman's form of an account number: mask characters (x X * •) removed,
+ * digits only, leading zeros stripped; null when under 4 digits remain.
+ */
+export function normalizeAccountNumber(value: string): string | null {
+  const digits = value.replace(/\D/g, "").replace(/^0+/, "");
+  return digits.length >= 4 ? digits : null;
+}
+
+/**
+ * The account number in a Buxfer account name, normalised: the leading run of
+ * 4+ digits, else a masked token anywhere (mask characters then digits) or a
+ * trailing run of 4+ digits. Null when there is none or it has under 4 digits.
+ */
 export function extractAccountNumber(name: string): string | null {
-  return /^(\d{4,})/.exec(name)?.[1] ?? null;
+  const token =
+    /^\d{4,}/.exec(name)?.[0] ??
+    /[xX*\u2022]+\d+/.exec(name)?.[0] ??
+    /\d{4,}$/.exec(name)?.[0];
+  return token === undefined ? null : normalizeAccountNumber(token);
 }
 
 /**
@@ -220,7 +237,11 @@ export function planAccounts(
       }
     } else if (
       number !== null &&
-      (match = goaldy.find((g) => g.accountNumber === number))
+      (match = goaldy.find(
+        (g) =>
+          g.accountNumber !== null &&
+          normalizeAccountNumber(g.accountNumber) === number,
+      ))
     ) {
       kind = "matched-by-number";
     } else if ((match = goaldy.find((g) => norm(g.name) === norm(name)))) {
@@ -257,7 +278,9 @@ export function planAccounts(
       warning = warning === undefined ? interest : `${warning}; ${interest}`;
     }
     if (warning !== undefined) action.warning = warning;
-    if (kind === "matched-by-name" && match.accountNumber === null && number) {
+    // Only a Goaldy account without a number is patched; one holding the same
+    // number (normalised) would have matched by number, a different one stays.
+    if (kind === "matched-by-name" && number && match.accountNumber === null) {
       action.patchNumber = number;
     }
     return action;
