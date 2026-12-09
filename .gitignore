@@ -123,3 +123,5 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+# Windows/WSL metadata sidecars (e.g. .env:Zone.Identifier)
+*:Zone.Identifier

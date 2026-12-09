@@ -17,7 +17,11 @@ import { loadBudgets } from "./loadBudgets";
 import { loadTags } from "./loadTags";
 import { loadTransactions } from "./loadTransactions";
 import { LoadReport } from "./report";
-import { executeAccountPlan, RefusalError } from "./resolveAccounts";
+import {
+  executeAccountPlan,
+  RefusalError,
+  refusalsOf,
+} from "./resolveAccounts";
 
 export interface LoadOptions {
   dryRun: boolean;
@@ -61,10 +65,21 @@ export async function loadSnapshot(
 ): Promise<LoadReport> {
   const { dryRun, log } = opts;
 
-  if (opts.reset) {
-    if (dryRun) log("would reset: DELETE /api/data");
-    else await api.deleteFinancialData();
+  if (opts.reset && !dryRun) {
+    // A refusal aborts before any write, so check against the current
+    // accounts before the wipe destroys them.
+    const refused = refusalsOf(
+      planAccounts(
+        snapshot.accounts,
+        await api.listAccounts(),
+        config.accounts,
+        absentAccounts(snapshot),
+      ),
+    );
+    if (refused.length > 0) throw new RefusalError(refused);
+    await api.deleteFinancialData();
   }
+  if (opts.reset && dryRun) log("would reset: DELETE /api/data");
 
   // Accounts
   const goaldyAccounts = await api.listAccounts();
@@ -93,10 +108,6 @@ export async function loadSnapshot(
   let accountsReport: LoadReport["accounts"];
   const goaldyTypeOf = new Map<string, string>();
   if (dryRun) {
-    const refused = actions.flatMap((a) =>
-      a.kind === "refuse" ? [{ buxferId: a.buxferId, reason: a.reason }] : [],
-    );
-    if (refused.length > 0) throw new RefusalError(refused);
     accountsReport = {
       matchedByNumber: 0,
       matchedByName: 0,
@@ -144,6 +155,8 @@ export async function loadSnapshot(
       }
       if ("goaldyId" in a) accountMap.set(a.buxferId, a.goaldyId);
     }
+    const refused = refusalsOf(actions);
+    if (refused.length > 0) throw new RefusalError(refused);
   } else {
     const r = await executeAccountPlan(api, actions);
     accountMap = r.map;

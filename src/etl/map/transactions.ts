@@ -339,7 +339,7 @@ export function mapTransactions(
     currencyOf,
     absent,
     tags,
-    tagsMode: opts.tagsMode ?? "replace",
+    tagsMode: opts.tagsMode ?? "keep",
     out,
     built: [],
   };

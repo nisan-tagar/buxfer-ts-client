@@ -78,7 +78,7 @@ export function loadEtlConfig(
     return fail("goaldy.tokenEnv is required (a non-empty string)");
   }
 
-  let tags: "keep" | "replace" | "none" = "replace";
+  let tags: "keep" | "replace" | "none" = "keep";
   if (raw.load !== undefined) {
     if (!isObject(raw.load)) return fail("load must be an object");
     if (raw.load.tags !== undefined) {
