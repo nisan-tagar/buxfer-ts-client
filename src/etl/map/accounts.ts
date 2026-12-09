@@ -283,6 +283,15 @@ export function planAccounts(
     if (kind === "matched-by-name" && number && match.accountNumber === null) {
       action.patchNumber = number;
     }
+    // Goaldy's moneyman route compares account_number exactly, so a stored
+    // form that differs only by normalisation (leading zero, mask) is rewritten.
+    if (
+      kind === "matched-by-number" &&
+      number &&
+      match.accountNumber !== number
+    ) {
+      action.patchNumber = number;
+    }
     return action;
   });
   return [...actions, ...absent.map(planAbsent)];

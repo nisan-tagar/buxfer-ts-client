@@ -118,14 +118,43 @@ describe("planAccounts with normalised numbers", () => {
     );
     expect(a).toMatchObject({ kind: "matched-by-name", patchNumber: "59641" });
   });
-  it("a name match with an equal-after-normalising Goaldy number needs no patch", () => {
+  it("a name match with an equal-after-normalising Goaldy number matches by number and repairs it", () => {
     const [a] = planAccounts(
       [acct(1, "059641-Bank Joint")],
       [g({ id: "G", name: "059641-bank joint", accountNumber: "059641" })],
       {},
     );
-    // matched by number first (normalised equality), nothing to patch
-    expect(a).toMatchObject({ kind: "matched-by-number", goaldyId: "G" });
+    // matched by number first; the differing stored form is repaired
+    expect(a).toMatchObject({
+      kind: "matched-by-number",
+      goaldyId: "G",
+      patchNumber: "59641",
+    });
+  });
+  it.each([
+    ["058734-Bank", "058734", "58734"],
+    ["Name xxxx2501", "xxxx2501", "2501"],
+  ])(
+    "%s matched by number repairs Goaldy's %s to %s",
+    (name, stored, fixed) => {
+      const [a] = planAccounts(
+        [acct(1, name)],
+        [g({ id: "G", name: "other", accountNumber: stored })],
+        {},
+      );
+      expect(a).toMatchObject({
+        kind: "matched-by-number",
+        patchNumber: fixed,
+      });
+    },
+  );
+  it("a number match on an already-normalised Goaldy number does not patch", () => {
+    const [a] = planAccounts(
+      [acct(1, "058734-Bank")],
+      [g({ id: "G", name: "other", accountNumber: "58734" })],
+      {},
+    );
+    expect(a.kind).toBe("matched-by-number");
     expect("patchNumber" in a).toBe(false);
   });
   it("accounts sharing 59641 after normalising are shared", () => {
