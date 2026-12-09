@@ -172,7 +172,7 @@ npm run etl -- run [--from YYYY-MM-DD] [--out snapshots] [same flags]   # extrac
 }
 ```
 
-Steps, in order: (reset), resolve accounts (matched by account number, then name, else created; any refusal aborts before the first write; an account number shared by several accounts is ignored for those accounts, with a warning), tag tree, transactions, balances, budgets. Re-running is idempotent: existing transactions are skipped, balances and budgets report `unchanged`.
+Steps, in order: (reset), resolve accounts (matched by account number, then name, else created; any refusal aborts before the first write; account numbers are normalised like moneyman's (masks and leading zeros removed); an account number shared by several accounts is ignored for those accounts, with a warning), tag tree, transactions, balances, budgets. Re-running is idempotent: existing transactions are skipped, balances and budgets report `unchanged`.
 
 - `--dry-run` performs only reads, prints the account resolution table, tags to create, planned batches, withheld rows per reason and, per ledger account, `Buxfer balance / loaded sum / expected adjustment / withheld`, then the planned report under a `DRY RUN` banner. Nothing is written. With `--reset`, the dry-run resolution table is computed against the current (un-wiped) Goaldy accounts, so it may say "matched" where the real reset run will create.
 - `--reset` is destructive: it calls `DELETE /api/data` with `{ confirm: "DELETE" }` on the Goaldy instance first, wiping its financial data. Combine with `--dry-run` to see it announced without running it.
@@ -259,6 +259,7 @@ Licensed under the MIT License. You can use this library for any kind of softwar
 
 # Change Log
 
+1.4.3 account numbers are normalised like moneyman's (masks and leading zeros removed) so Goaldy matches both
 1.4.2 default `--tags` is `keep`: a re-run never overwrites tags Goaldy already holds
 1.4.1 ETL splits every ` | `-joined description into description + notes (the moneyman marker tag is retagged away in Buxfer)
 1.4.0 ETL load into Goaldy: accounts, tags, transactions with hints, balances, budgets; dry-run and report; BuxferBudget now matches the public API's real shape (numeric ids, tagId, limit as a number, periodSize/periodUnit) — a breaking type change for consumers reading budgets; BuxferTransaction.accountId is now optional and status widened (GET-shape honesty) — strict consumers reading GET results may need type updates

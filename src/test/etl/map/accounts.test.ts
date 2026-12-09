@@ -5,6 +5,7 @@ import {
   accountMapOf,
   extractAccountNumber,
   moneymanJoinSplit,
+  normalizeAccountNumber,
   planAccounts,
 } from "../../../etl/map/accounts";
 import { readSnapshot, Snapshot, SnapshotAccount } from "../../../etl/snapshot";
@@ -50,12 +51,124 @@ describe("extractAccountNumber", () => {
   it.each([
     ["4821-Alder Bank Everyday", "4821"],
     ["930112345-Cedar Card Gold", "930112345"],
-    ["057310-Birch", "057310"],
+    ["059641-Bank Joint", "59641"],
+    ["057310-Birch", "57310"],
+    ["1564-Nisan", "1564"],
+    ["Name Surname xxxx2501", "2501"],
+    ["Card ****2501 gold", "2501"],
+    ["Card \u2022\u2022\u20222501", "2501"],
+    ["Card XX2501 gold", "2501"],
+    ["920167772-Funds", "920167772"],
+    ["0001234-X", "1234"],
+    ["007-Bond", null],
     ["123-short", null],
     ["Maple Street flat", null],
-    ["Bank 4821", null],
+    ["Bank 4821", "4821"],
   ])("%s -> %s", (name, expected) => {
     expect(extractAccountNumber(name)).toBe(expected);
+  });
+});
+
+describe("normalizeAccountNumber", () => {
+  it.each([
+    ["059641", "59641"],
+    ["xxxx2501", "2501"],
+    ["0001234", "1234"],
+    ["007", null],
+    ["", null],
+  ])("%s -> %s", (value, expected) => {
+    expect(normalizeAccountNumber(value)).toBe(expected);
+  });
+});
+
+describe("planAccounts with normalised numbers", () => {
+  const acct = (id: number, name: string): SnapshotAccount => ({
+    ...withDetails("1001", {})[0],
+    id,
+    name,
+  });
+  it.each(["59641", "059641"])(
+    "059641-... matches a Goaldy number of %s by number",
+    (stored) => {
+      const [a] = planAccounts(
+        [acct(1, "059641-Bank Joint")],
+        [g({ id: "G", name: "other", accountNumber: stored })],
+        {},
+      );
+      expect(a).toMatchObject({ kind: "matched-by-number", goaldyId: "G" });
+    },
+  );
+  it("a masked name matches Goaldy 2501", () => {
+    const [a] = planAccounts(
+      [acct(1, "Name Surname xxxx2501")],
+      [g({ id: "G", name: "other", accountNumber: "2501" })],
+      {},
+    );
+    expect(a).toMatchObject({ kind: "matched-by-number", goaldyId: "G" });
+  });
+  it("a created account carries the normalised number", () => {
+    const [a] = planAccounts([acct(1, "059641-Bank Joint")], [], {});
+    expect(a.kind === "create" && a.account.accountNumber).toBe("59641");
+  });
+  it("a name match patches the normalised number when Goaldy has none", () => {
+    const [a] = planAccounts(
+      [acct(1, "059641-Bank Joint")],
+      [g({ id: "G", name: "059641-bank joint" })],
+      {},
+    );
+    expect(a).toMatchObject({ kind: "matched-by-name", patchNumber: "59641" });
+  });
+  it("a name match with an equal-after-normalising Goaldy number matches by number and repairs it", () => {
+    const [a] = planAccounts(
+      [acct(1, "059641-Bank Joint")],
+      [g({ id: "G", name: "059641-bank joint", accountNumber: "059641" })],
+      {},
+    );
+    // matched by number first; the differing stored form is repaired
+    expect(a).toMatchObject({
+      kind: "matched-by-number",
+      goaldyId: "G",
+      patchNumber: "59641",
+    });
+  });
+  it.each([
+    ["058734-Bank", "058734", "58734"],
+    ["Name xxxx2501", "xxxx2501", "2501"],
+  ])(
+    "%s matched by number repairs Goaldy's %s to %s",
+    (name, stored, fixed) => {
+      const [a] = planAccounts(
+        [acct(1, name)],
+        [g({ id: "G", name: "other", accountNumber: stored })],
+        {},
+      );
+      expect(a).toMatchObject({
+        kind: "matched-by-number",
+        patchNumber: fixed,
+      });
+    },
+  );
+  it("a number match on an already-normalised Goaldy number does not patch", () => {
+    const [a] = planAccounts(
+      [acct(1, "058734-Bank")],
+      [g({ id: "G", name: "other", accountNumber: "58734" })],
+      {},
+    );
+    expect(a.kind).toBe("matched-by-number");
+    expect("patchNumber" in a).toBe(false);
+  });
+  it("accounts sharing 59641 after normalising are shared", () => {
+    const actions = planAccounts(
+      [acct(1, "059641-One"), acct(2, "59641-Two")],
+      [],
+      {},
+    );
+    for (const a of actions) {
+      expect(a.kind === "create" && a.account.accountNumber).toBeNull();
+      expect(a.kind === "create" && a.warning).toContain(
+        "duplicate account number 59641 ignored",
+      );
+    }
   });
 });
 
@@ -83,7 +196,7 @@ describe("planAccounts", () => {
     );
     expect(numbers).toEqual([
       "4821",
-      "057310",
+      "57310",
       "930112345",
       "1177",
       "6604",

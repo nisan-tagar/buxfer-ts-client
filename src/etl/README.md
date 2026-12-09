@@ -48,7 +48,7 @@ flowchart TD
     S -- "{ create }" --> REF1["refuse: create is only for accounts Buxfer no longer lists"]
     S -- "{ goaldyAccountId } or none" --> V{"details from the internal API?<br/>type in the map?<br/>currency known?"}
     V -- no --> REF2["refuse (no details / unmapped type / no currency)"]
-    V -- yes --> N["account number = leading run of 4+ digits in the Buxfer name<br/>shared by 2+ accounts without a config entry → treated as absent, with a warning"]
+    V -- yes --> N["account number = leading 4+ digit run or masked suffix in the Buxfer name, masks and leading zeros removed (as moneyman sends it)<br/>shared by 2+ accounts without a config entry → treated as absent, with a warning"]
     N --> O{"{ goaldyAccountId }?"}
     O -- "yes, exists in Goaldy" --> M1["matched-by-override"]
     O -- "yes, unknown id" --> REF3["refuse"]
@@ -66,7 +66,8 @@ Rules worth knowing:
 
 - **Order matters only when several could apply**: an explicit `goaldyAccountId` wins over the number, the number over the name, and creation is the last resort. A number match and a name match that point at different Goaldy accounts is not special-cased: the number wins.
 - **Type and currency are checked on every match**, override included. A Buxfer `Checking` account can never attach to a Goaldy `savings` account, and an ILS account never to a USD one. The Buxfer type comes from the internal API (`Checking`, `Savings`, `Credit card`, `Investment`, `Loan`, `House`, `Pension`) and maps one-to-one onto Goaldy's types; anything else is refused rather than guessed.
-- **A shared bank prefix is not an account number.** When two or more listed accounts without a config entry start with the same digit run, the number is ignored for each of them (no number match, no number written on creation) and the report carries a warning.
+- **Account numbers are normalised like moneyman's.** moneyman sends a card's last 4 digits and a bank account number without its leading zero, so the number is the leading digit run (`059641-…` → `59641`) or a masked token (`… xxxx2501` → `2501`) with mask characters and leading zeros removed, at least 4 digits; both sides of every comparison are normalised. A number match whose stored Goaldy number differs only by normalisation (`058734`, `xxxx2501`) also rewrites it to the normalised form, because moneyman's route compares exactly.
+- **A shared bank prefix is not an account number.** When two or more listed accounts without a config entry share the same normalised number, the number is ignored for each of them (no number match, no number written on creation) and the report carries a warning.
 - **Refusals abort the run before any write to Goaldy**, including before a `--reset` wipe: the plan is evaluated against the current Goaldy accounts first, and only a clean plan proceeds. In a dry run the resolution table is printed and then the refusals are reported; the fix is always a config entry. (`run` has already written its snapshot to disk by then, which is harmless.)
 - **Accounts Buxfer no longer lists** (rows reference an account id that is not in `accounts.json`) never get invented. They appear in the report with their row counts, and their rows stay withheld as `account absent from Buxfer` until the config maps them: `{ "goaldyAccountId": "…" }` (existence check only, since Buxfer knows nothing about them) or `{ "create": { "type", "currency", "name"?, "archived"? } }`; `"skip"` acknowledges one and leaves its rows withheld. A `create` entry first looks for a Goaldy account with that name (live or archived): same type and currency → reused, different → refused, none → created, so a second run matches instead of duplicating; `archived` defaults to `true`.
 
